@@ -909,3 +909,52 @@ class HomeScreenTests(TestCase):
             remote_url.startswith("https://demo.supabase.co/storage/v1/object/public/hazard-photos/hazards/LW-2026-REMOTE-")
         )
 
+    def test_global_loading_indicators_and_button_loading_markup(self):
+        # Authenticated pages include top progress rail, live status & ui-loading.js (no floating nav pill)
+        for route_name in ("home:index", "profile:profile", "user_settings:settings"):
+            res = self.client.get(reverse(route_name))
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, 'id="lw-page-progress"')
+            self.assertNotContains(res, 'id="lw-nav-pill"')
+            self.assertContains(res, 'id="lw-live-status"')
+            self.assertContains(res, "js/ui-loading.js")
+
+        # Dispatches page (resolver) marks Export CSV link with download + data-no-page-loader="true"
+        from django.contrib.auth.models import User
+        from apps.profile.models import CebuBarangay, Profile
+
+        brgy = CebuBarangay.objects.create(
+            name="Tisa", district="South District", zip_code="6000", center_lat=10.2982, center_lng=123.8741
+        )
+        resolver = User.objects.create_user(username="loadingres@cebucity.ph", email="loadingres@cebucity.ph", password="pw")
+        Profile.objects.create(user=resolver, full_name="Loading Resolver", phone="+63 917", barangay=brgy, role="resolver")
+        res_client = Client()
+        res_client.force_login(resolver)
+
+        dispatch_res = res_client.get(reverse("home:dispatches"))
+        self.assertEqual(dispatch_res.status_code, 200)
+        self.assertContains(dispatch_res, 'id="lw-page-progress"')
+        self.assertNotContains(dispatch_res, 'id="lw-nav-pill"')
+        self.assertContains(dispatch_res, 'download data-no-page-loader="true"')
+
+        # Profile & Settings submit buttons declare contextual loading labels
+        profile_res = self.client.get(reverse("profile:profile"))
+        self.assertContains(profile_res, 'data-loading-text="Saving changes…"')
+        settings_res = self.client.get(reverse("user_settings:settings"))
+        self.assertContains(settings_res, 'data-loading-text="Saving preferences…"')
+
+        # Anonymous pages (Login & Register) also load global chrome & button loading labels
+        anon = Client()
+        login_res = anon.get(reverse("login:index"))
+        self.assertEqual(login_res.status_code, 200)
+        self.assertContains(login_res, 'id="lw-page-progress"')
+        self.assertNotContains(login_res, 'id="lw-nav-pill"')
+        self.assertContains(login_res, 'data-loading-text="Signing in…"')
+
+        reg_res = anon.get(reverse("register:index"))
+        self.assertEqual(reg_res.status_code, 200)
+        self.assertContains(reg_res, 'id="lw-page-progress"')
+        self.assertNotContains(reg_res, 'id="lw-nav-pill"')
+        self.assertContains(reg_res, 'data-loading-text="Creating account…"')
+
+

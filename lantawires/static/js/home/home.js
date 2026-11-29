@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let reports = reportsDataEl ? JSON.parse(reportsDataEl.textContent) : [];
   const presets = presetsDataEl ? JSON.parse(presetsDataEl.textContent) : [];
   const categories = categoriesDataEl ? JSON.parse(categoriesDataEl.textContent) : [];
-  
+
   let currentSelectedReport = reports.length > 0 ? reports[0] : null;
   let activeTab = "map"; // 'map' or 'feed'
 
@@ -486,7 +486,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (previewCard && report) {
       previewCard.style.display = showPreview ? "flex" : "none";
       if (previewImage) {
-        previewImage.onerror = function() {
+        previewImage.onerror = function () {
           this.src = "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80";
         };
         previewImage.src = report.imageUrl || "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80";
@@ -535,7 +535,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (detailTicket) detailTicket.textContent = report.ticketNumber;
     if (detailTitle) detailTitle.textContent = report.title;
     if (detailImage) {
-      detailImage.onerror = function() {
+      detailImage.onerror = function () {
         this.src = "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80";
       };
       detailImage.src = report.imageUrl || "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80";
@@ -699,7 +699,11 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       if (!currentSelectedReport || !currentSelectedReport.dbId) return;
       if (detailEditError) detailEditError.style.display = "none";
-      if (detailEditSaveBtn) detailEditSaveBtn.disabled = true;
+      if (detailEditSaveBtn) {
+        if (window.LantaUI) window.LantaUI.setButtonLoading(detailEditSaveBtn, true, "Saving changes…");
+        else detailEditSaveBtn.disabled = true;
+      }
+      if (detailEditCancelBtn) detailEditCancelBtn.disabled = true;
 
       try {
         const res = await fetch(`/home/api/report/${currentSelectedReport.dbId}/edit/`, {
@@ -739,7 +743,11 @@ document.addEventListener("DOMContentLoaded", () => {
           detailEditError.style.display = "block";
         }
       } finally {
-        if (detailEditSaveBtn) detailEditSaveBtn.disabled = false;
+        if (detailEditSaveBtn) {
+          if (window.LantaUI) window.LantaUI.setButtonLoading(detailEditSaveBtn, false);
+          else detailEditSaveBtn.disabled = false;
+        }
+        if (detailEditCancelBtn) detailEditCancelBtn.disabled = false;
       }
     });
   }
@@ -761,7 +769,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (confirmDeleteIncidentBtn) {
     confirmDeleteIncidentBtn.addEventListener("click", async () => {
       if (!currentSelectedReport || !currentSelectedReport.dbId) return;
-      confirmDeleteIncidentBtn.disabled = true;
+      const deletingLabel = isResolver ? "Deleting…" : "Withdrawing…";
+      if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDeleteIncidentBtn, true, deletingLabel);
+      else confirmDeleteIncidentBtn.disabled = true;
+      if (cancelDeleteIncidentBtn) cancelDeleteIncidentBtn.disabled = true;
       try {
         const res = await fetch(`/home/api/report/${currentSelectedReport.dbId}/delete/`, {
           method: "POST",
@@ -788,7 +799,9 @@ document.addEventListener("DOMContentLoaded", () => {
           alert(data.message || "Unable to delete report.");
         }
       } finally {
-        confirmDeleteIncidentBtn.disabled = false;
+        if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDeleteIncidentBtn, false);
+        else confirmDeleteIncidentBtn.disabled = false;
+        if (cancelDeleteIncidentBtn) cancelDeleteIncidentBtn.disabled = false;
       }
     });
   }
@@ -821,10 +834,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusStageButtons = document.querySelectorAll(".status-stage-btn");
   async function updateReportStatus(nextStatus) {
     if (!currentSelectedReport || !nextStatus) return;
+    statusStageButtons.forEach(b => { b.disabled = true; });
     if (saveStatusBtn) {
-      saveStatusBtn.disabled = true;
-      saveStatusBtn.innerHTML = `<span>Saving...</span>`;
+      if (window.LantaUI) window.LantaUI.setButtonLoading(saveStatusBtn, true, "Saving status…");
+      else {
+        saveStatusBtn.disabled = true;
+        saveStatusBtn.innerHTML = `<span>Saving...</span>`;
+      }
     }
+    let savedOk = false;
     try {
       const payload = {
         reportId: currentSelectedReport.id,
@@ -844,6 +862,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        savedOk = true;
         const resData = await res.json().catch(() => ({}));
         currentSelectedReport.status = nextStatus;
         if (resData.resolvedImageUrl) currentSelectedReport.resolvedImageUrl = resData.resolvedImageUrl;
@@ -853,14 +872,25 @@ document.addEventListener("DOMContentLoaded", () => {
         renderMapPins();
         renderIncidentCards(false);
         updateStats();
-        if (saveStatusBtn) {
-          saveStatusBtn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px;"></i><span>Saved</span>`;
-          if (window.lucide) window.lucide.createIcons();
-        }
+      } else {
+        syncStageSelectionUI(pendingSelectedStatus, currentSelectedReport.status);
       }
     } catch (err) {
       console.error("Status update error:", err);
       syncStageSelectionUI(pendingSelectedStatus, currentSelectedReport.status);
+    } finally {
+      statusStageButtons.forEach(b => { b.disabled = false; });
+      if (saveStatusBtn) {
+        if (window.LantaUI) window.LantaUI.setButtonLoading(saveStatusBtn, false);
+        if (savedOk) {
+          saveStatusBtn.disabled = true;
+          saveStatusBtn.style.opacity = "0.5";
+          saveStatusBtn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px;"></i><span>Saved</span>`;
+          if (window.lucide) window.lucide.createIcons();
+        } else {
+          syncStageSelectionUI(pendingSelectedStatus, currentSelectedReport.status);
+        }
+      }
     }
   }
 
@@ -905,6 +935,24 @@ document.addEventListener("DOMContentLoaded", () => {
   let customUploadedImage = null;
   let wizardGps = null;
   let wizardAnalysisPayload = null;
+  let aiIntervalId = null;
+  let aiTimeoutId = null;
+
+  function clearAiSimulation() {
+    if (aiIntervalId) {
+      clearInterval(aiIntervalId);
+      aiIntervalId = null;
+    }
+    if (aiTimeoutId) {
+      clearTimeout(aiTimeoutId);
+      aiTimeoutId = null;
+    }
+    if (startAiBtn) {
+      if (window.LantaUI) window.LantaUI.setButtonLoading(startAiBtn, false);
+      else startAiBtn.disabled = false;
+    }
+    wizardPresetButtons.forEach(b => { b.disabled = false; });
+  }
   const photoUploadDropzone = document.getElementById("photo-upload-dropzone");
   const uploadPlaceholderContent = document.getElementById("upload-placeholder-content");
   const wizardPreviewOverlay = document.getElementById("wizard-preview-overlay");
@@ -983,6 +1031,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function openReportModal() {
     if (!reportModal) return;
+    clearAiSimulation();
     customUploadedImage = null;
     wizardAnalysisPayload = null;
     wizardPresetButtons.forEach(b => b.classList.remove("selected-preset"));
@@ -1055,8 +1104,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       if (wizardGpsDisplay) wizardGpsDisplay.textContent = "Locating device…";
+      if (window.LantaUI) window.LantaUI.setButtonLoading(wizardGeolocateBtn, true, "Locating…");
+      else wizardGeolocateBtn.disabled = true;
+
       navigator.geolocation.getCurrentPosition(
         pos => {
+          if (window.LantaUI) window.LantaUI.setButtonLoading(wizardGeolocateBtn, false);
+          else wizardGeolocateBtn.disabled = false;
           const { latitude, longitude } = pos.coords;
           if (CEBU_CITY_BOUNDS && CEBU_CITY_BOUNDS.contains([latitude, longitude])) {
             setWizardGps(latitude, longitude, " · Device GPS");
@@ -1066,6 +1120,8 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         },
         () => {
+          if (window.LantaUI) window.LantaUI.setButtonLoading(wizardGeolocateBtn, false);
+          else wizardGeolocateBtn.disabled = false;
           syncWizardGpsFromBarangay();
         },
         { enableHighAccuracy: true, timeout: 5000 }
@@ -1085,6 +1141,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closeReportModal() {
+    clearAiSimulation();
     if (!reportModal) return;
     reportModal.classList.remove("open");
     syncBodyModalLock();
@@ -1177,6 +1234,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Run AI Analysis Simulation
   if (startAiBtn) {
     startAiBtn.addEventListener("click", () => {
+      if (aiIntervalId || aiTimeoutId) return;
+      if (window.LantaUI) window.LantaUI.setButtonLoading(startAiBtn, true, "Analyzing…");
+      else startAiBtn.disabled = true;
+      wizardPresetButtons.forEach(b => { b.disabled = true; });
+
       setWizardStep("loading");
 
       let progress = 10;
@@ -1190,7 +1252,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ];
 
       let stepIdx = 0;
-      const interval = setInterval(() => {
+      aiIntervalId = setInterval(() => {
         progress += 28;
         if (aiProgressBar) aiProgressBar.style.width = `${Math.min(progress, 100)}%`;
         stepIdx++;
@@ -1199,13 +1261,16 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (progress >= 100) {
-          clearInterval(interval);
+          clearInterval(aiIntervalId);
+          aiIntervalId = null;
           wizardAnalysisPayload = computeWizardTelemetry();
-          setTimeout(() => {
+          aiTimeoutId = setTimeout(() => {
+            aiTimeoutId = null;
             if (resConfidence) resConfidence.textContent = `${wizardAnalysisPayload.confidence}%`;
             if (resSag) resSag.textContent = wizardAnalysisPayload.sagClearance;
             if (resCategory) resCategory.textContent = wizardAnalysisPayload.categoryName;
             if (resSeverity) resSeverity.textContent = wizardAnalysisPayload.severity.toUpperCase();
+            clearAiSimulation();
             setWizardStep("result");
           }, 350);
         }
@@ -1216,8 +1281,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // Confirm Dispatch & Create Report API
   if (confirmDispatchBtn) {
     confirmDispatchBtn.addEventListener("click", async () => {
-      confirmDispatchBtn.disabled = true;
-      confirmDispatchBtn.innerHTML = `<span>Dispatching...</span>`;
+      if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDispatchBtn, true, "Dispatching…");
+      else {
+        confirmDispatchBtn.disabled = true;
+        confirmDispatchBtn.innerHTML = `<span>Dispatching...</span>`;
+      }
+      if (cancelReportBtn) cancelReportBtn.disabled = true;
 
       const telemetry = wizardAnalysisPayload || computeWizardTelemetry();
       const barangay = (wizardBarangaySelect ? wizardBarangaySelect.value : "") || "Tisa";
@@ -1280,9 +1349,13 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("Dispatch error:", err);
         alert("Connection error while dispatching report.");
       } finally {
-        confirmDispatchBtn.disabled = false;
-        confirmDispatchBtn.innerHTML = `<span>Submit & dispatch</span>`;
-        if (window.lucide) lucide.createIcons();
+        if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDispatchBtn, false);
+        else {
+          confirmDispatchBtn.disabled = false;
+          confirmDispatchBtn.innerHTML = `<span>Submit & dispatch</span>`;
+          if (window.lucide) lucide.createIcons();
+        }
+        if (cancelReportBtn) cancelReportBtn.disabled = false;
       }
     });
   }

@@ -43,29 +43,22 @@ document.addEventListener("DOMContentLoaded", () => {
       if (confirmPasswordInput) {
         confirmPasswordInput.type = isPassword ? "text" : "password";
       }
-      
-      togglePassBtn.innerHTML = isPassword 
+
+      togglePassBtn.innerHTML = isPassword
         ? '<i data-lucide="eye-off" style="width: 16px; height: 16px;"></i>'
         : '<i data-lucide="eye" style="width: 16px; height: 16px;"></i>';
       if (window.lucide) window.lucide.createIcons();
     });
   }
 
-  // Submit validation and spinner
+  // Submit validation (global loading handler runs if not prevented)
   if (registerForm && submitBtn) {
     registerForm.addEventListener("submit", (e) => {
       if (passwordInput.value !== confirmPasswordInput.value) {
         e.preventDefault();
         alert("Password confirmation does not match.");
         confirmPasswordInput.focus();
-        return;
       }
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `
-        <div style="width: 18px; height: 18px; border: 2px solid #020617; border-top-color: transparent; border-radius: 9999px; animation: spin 0.6s linear infinite;"></div>
-        <span>Creating Account...</span>
-      `;
     });
   }
 });

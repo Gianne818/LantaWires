@@ -40,28 +40,12 @@ document.addEventListener("DOMContentLoaded", () => {
     togglePassBtn.addEventListener("click", () => {
       const isPassword = passwordInput.type === "password";
       passwordInput.type = isPassword ? "text" : "password";
-      
+
       // Update icon
-      togglePassBtn.innerHTML = isPassword 
+      togglePassBtn.innerHTML = isPassword
         ? '<i data-lucide="eye-off" style="width: 16px; height: 16px;"></i>'
         : '<i data-lucide="eye" style="width: 16px; height: 16px;"></i>';
       if (window.lucide) window.lucide.createIcons();
     });
   }
-
-  // Form submission loading indicator
-  if (loginForm && submitBtn) {
-    loginForm.addEventListener("submit", () => {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `
-        <div style="width: 18px; height: 18px; border: 2px solid #020617; border-top-color: transparent; border-radius: 9999px; animation: spin 0.6s linear infinite;"></div>
-        <span>Logging in...</span>
-      `;
-    });
-  }
 });
-
-// Dynamic spinner animation
-const styleSheet = document.createElement("style");
-styleSheet.innerText = `@keyframes spin { to { transform: rotate(360deg); } }`;
-document.head.appendChild(styleSheet);

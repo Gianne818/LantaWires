@@ -6,28 +6,140 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/home/home.css' %}">
 <style>
-  .app-header { padding: 0 1rem; }
-  .app-nav { flex-wrap: wrap; gap: .6rem 1rem; padding: .55rem .85rem; }
-  .app-nav nav { flex-wrap: wrap; }
-  .lw-page-stack { margin-top: 1.15rem; display: flex; flex-direction: column; gap: 1.15rem; }
-  .home-hero { border-radius: var(--r-lg); padding: 1.5rem 1.6rem; }
-  .metrics-grid { margin-top: 0; gap: 1rem; }
-  .metric-card { border-radius: var(--r-md); padding: 1.2rem; display: flex; flex-direction: column; gap: .35rem; }
-  .metric-label { font-size: .8rem; font-weight: 700; color: var(--ink-2); letter-spacing: -0.01em; }
-  .metric-num { font-variant-numeric: tabular-nums; line-height: 1; align-self: flex-start; margin: .2rem 0 .1rem; }
-  .section-sub { color: var(--ink-2); line-height: 1.45; }
-  .ticket-chip { font-variant-numeric: tabular-nums; }
-  .report-card { border-radius: var(--r-md); padding: 1.25rem; display: flex; flex-direction: column; gap: .85rem; }
-  .report-meta-val { font-variant-numeric: tabular-nums; }
-  .report-stage-row { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; font-size: .72rem; font-weight: 700; }
-  .report-card-footer { padding-top: .7rem; border-top: 2px solid var(--clay-border); display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .empty-reports-card { padding: 2.5rem 1.5rem; text-align: center; border-radius: var(--r-lg); }
-  .clay-btn-primary:hover, .clay-btn-ghost:hover, .metric-card:hover { transform: translateY(-2px); }
-  .mascot-peek:hover { transform: translateY(-2px); }
-  a:focus-visible, button:focus-visible { outline: 3px solid var(--peach); outline-offset: 2px; }
+  .app-header {
+    padding: 0 1rem;
+  }
+
+  .app-nav {
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
+    padding: .55rem .85rem;
+  }
+
+  .app-nav nav {
+    flex-wrap: wrap;
+  }
+
+  .lw-page-stack {
+    margin-top: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .home-hero {
+    border-radius: var(--r-lg);
+    padding: 1.5rem 1.6rem;
+  }
+
+  .metrics-grid {
+    margin-top: 0;
+    gap: 1rem;
+  }
+
+  .metric-card {
+    border-radius: var(--r-md);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  .metric-label {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    letter-spacing: -0.01em;
+  }
+
+  .metric-num {
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    align-self: flex-start;
+    margin: .2rem 0 .1rem;
+  }
+
+  .section-sub {
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+
+  .ticket-chip {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .report-card {
+    border-radius: var(--r-md);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+  }
+
+  .report-meta-val {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .report-stage-row {
+    display: flex;
+    gap: .35rem;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: .72rem;
+    font-weight: 700;
+  }
+
+  .report-card-footer {
+    padding-top: .7rem;
+    border-top: 2px solid var(--clay-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    font-size: .75rem;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .empty-reports-card {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    border-radius: var(--r-lg);
+  }
+
+  .clay-btn-primary:hover,
+  .clay-btn-ghost:hover,
+  .metric-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .mascot-peek:hover {
+    transform: translateY(-2px);
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--peach);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .clay-btn-primary, .clay-btn-ghost, .metric-card, .mascot-peek, .nav-link { transition: none !important; }
-    .clay-btn-primary:hover, .clay-btn-ghost:hover, .metric-card:hover, .mascot-peek:hover { transform: none !important; }
+
+    .clay-btn-primary,
+    .clay-btn-ghost,
+    .metric-card,
+    .mascot-peek,
+    .nav-link {
+      transition: none !important;
+    }
+
+    .clay-btn-primary:hover,
+    .clay-btn-ghost:hover,
+    .metric-card:hover,
+    .mascot-peek:hover {
+      transform: none !important;
+    }
   }
 </style>
 {% endblock %}
@@ -37,7 +149,8 @@
   <header class="app-header">
     <div class="app-nav">
       <div style="display: flex; align-items: center; gap: .7rem;">
-        <div style="width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(180deg, var(--peach-soft), var(--peach)); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn);">
+        <div
+          style="width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(180deg, var(--peach-soft), var(--peach)); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn);">
           <img src="{% static 'images/home/hazard-radar.svg' %}" alt="Radar" style="width: 24px; height: 24px;">
         </div>
         <div style="display: flex; align-items: center; gap: .45rem;">
@@ -46,21 +159,28 @@
         </div>
       </div>
       <nav aria-label="Primary" style="display: flex; align-items: center; gap: .3rem;">
-        <a id="nav-link-home" href="{% url 'home:home' %}" class="nav-link"><i data-lucide="radar" style="width: 15px; height: 15px;"></i><span>Watch</span></a>
-        <a id="nav-link-my-reports" href="{% url 'home:my_reports' %}" class="nav-link active"><i data-lucide="file-text" style="width: 15px; height: 15px;"></i><span>My Reports</span></a>
-        <a id="nav-link-profile" href="{% url 'profile:profile' %}" class="nav-link"><i data-lucide="user" style="width: 15px; height: 15px;"></i><span>Profile</span></a>
-        <a id="nav-link-settings" href="{% url 'user_settings:settings' %}" class="nav-link"><i data-lucide="settings" style="width: 15px; height: 15px;"></i><span>Settings</span></a>
+        <a id="nav-link-home" href="{% url 'home:home' %}" class="nav-link"><i data-lucide="radar"
+            style="width: 15px; height: 15px;"></i><span>Watch</span></a>
+        <a id="nav-link-my-reports" href="{% url 'home:my_reports' %}" class="nav-link active"><i
+            data-lucide="file-text" style="width: 15px; height: 15px;"></i><span>My Reports</span></a>
+        <a id="nav-link-profile" href="{% url 'profile:profile' %}" class="nav-link"><i data-lucide="user"
+            style="width: 15px; height: 15px;"></i><span>Profile</span></a>
+        <a id="nav-link-settings" href="{% url 'user_settings:settings' %}" class="nav-link"><i data-lucide="settings"
+            style="width: 15px; height: 15px;"></i><span>Settings</span></a>
       </nav>
       <div style="display: flex; align-items: center; gap: .6rem;">
         {% include "home/_notification_bell.html" %}
-        <a href="{% url 'profile:profile' %}" style="display: flex; align-items: center; gap: .6rem; text-decoration: none;">
+        <a href="{% url 'profile:profile' %}"
+          style="display: flex; align-items: center; gap: .6rem; text-decoration: none;">
           <div style="text-align: right;" class="desktop-user-meta">
-            <p style="font-size: .8rem; font-weight: 800; color: var(--ink); line-height: 1.2;">{{ current_user.name }}</p>
+            <p style="font-size: .8rem; font-weight: 800; color: var(--ink); line-height: 1.2;">{{ current_user.name }}
+            </p>
             <p style="font-size: .72rem; color: var(--ink-2); font-weight: 600;">Brgy. {{ current_user.barangay }} · {% if is_resolver %}Resolver{% else %}Citizen{% endif %}</p>
           </div>
           <div class="avatar-clay">{{ current_user.avatar|default:"LW" }}</div>
         </a>
-        <a id="my-reports-sign-out-btn" href="{% url 'home:logout' %}" class="clay-btn-ghost" title="Sign out" aria-label="Sign out"><i data-lucide="log-out" style="width: 15px; height: 15px;"></i></a>
+        <a id="my-reports-sign-out-btn" href="{% url 'home:logout' %}" class="clay-btn-ghost" title="Sign out"
+          aria-label="Sign out"><i data-lucide="log-out" style="width: 15px; height: 15px;"></i></a>
       </div>
     </div>
   </header>
@@ -68,11 +188,14 @@
   <main class="container-7xl lw-page-stack">
     <div class="clay-card home-hero">
       <div style="max-width: 580px;">
-        <span class="badge-pill badge-amber" style="margin-bottom: .55rem;"><i data-lucide="file-check-2" style="width: 13px; height: 13px;"></i><span>Personal submission tracker</span></span>
+        <span class="badge-pill badge-amber" style="margin-bottom: .55rem;"><i data-lucide="file-check-2"
+            style="width: 13px; height: 13px;"></i><span>Personal submission tracker</span></span>
         <h1 style="font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;">My Submitted Hazard Reports</h1>
-        <p class="section-sub" style="margin-top: .35rem;">Track AI verification and TIC / VECO crew progress for hazards you reported across Cebu City.</p>
+        <p class="section-sub" style="margin-top: .35rem;">Track AI verification and TIC / VECO crew progress for
+          hazards you reported across Cebu City.</p>
       </div>
-      <a href="{% url 'home:home' %}" class="clay-btn-primary" style="text-decoration: none;"><i data-lucide="camera" style="width: 16px; height: 16px;"></i><span>New report</span></a>
+      <a href="{% url 'home:home' %}" class="clay-btn-primary" style="text-decoration: none;"><i data-lucide="camera"
+          style="width: 16px; height: 16px;"></i><span>New report</span></a>
     </div>
 
     <div class="metrics-grid">
@@ -95,15 +218,18 @@
       <div class="metric-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span class="metric-label">Investigating</span>
-          <div class="metric-icon" style="color: var(--peach);"><i data-lucide="wrench" style="width: 16px; height: 16px;"></i></div>
+          <div class="metric-icon" style="color: var(--peach);"><i data-lucide="wrench"
+              style="width: 16px; height: 16px;"></i></div>
         </div>
-        <div class="metric-num" id="my-stat-investigating" style="color: var(--peach);">{{ my_stats.investigating }}</div>
+        <div class="metric-num" id="my-stat-investigating" style="color: var(--peach);">{{ my_stats.investigating }}
+        </div>
         <p class="section-sub">Field crew en route</p>
       </div>
       <div class="metric-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <span class="metric-label">Resolved</span>
-          <div class="metric-icon" style="color: var(--green);"><i data-lucide="check-circle-2" style="width: 16px; height: 16px;"></i></div>
+          <div class="metric-icon" style="color: var(--green);"><i data-lucide="check-circle-2"
+              style="width: 16px; height: 16px;"></i></div>
         </div>
         <div class="metric-num" id="my-stat-resolved" style="color: var(--green);">{{ my_stats.resolved }}</div>
         <p class="section-sub">Cleared &amp; safe</p>
@@ -111,57 +237,79 @@
     </div>
 
     {% if my_reports %}
-      <div class="incident-grid">
-        {% for rep in my_reports %}
-          <div class="clay-card report-card" data-report-id="{{ rep.id }}" data-db-id="{{ rep.dbId|default:'' }}" data-status="{{ rep.status }}">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap;">
-              <span class="ticket-chip">{{ rep.ticketNumber }}</span>
-              <div style="display: flex; gap: .35rem; flex-wrap: wrap;">
-                <span class="badge-pill badge-compact {% if rep.severity == 'critical' %}badge-critical{% elif rep.severity == 'high' %}badge-high{% else %}badge-medium{% endif %}">{{ rep.severity|title }}</span>
-                <span class="badge-pill badge-compact {% if rep.status == 'resolved' %}badge-resolved{% elif rep.status == 'investigating' %}badge-high{% else %}badge-amber{% endif %}">{{ rep.status|title }}</span>
-              </div>
-            </div>
-            <div>
-              <h3 style="font-size: .96rem; font-weight: 800; line-height: 1.35;">{{ rep.title }}</h3>
-              <p class="section-sub" style="margin-top: .3rem; display: flex; align-items: center; gap: .35rem;">
-                <i data-lucide="map-pin" style="width: 13px; height: 13px; flex-shrink: 0;"></i><span>Brgy. {{ rep.barangay }} · {{ rep.address }}</span>
-              </p>
-            </div>
-            <div class="clay-inset-box" style="font-size: .78rem; display: flex; flex-direction: column; gap: .35rem;">
-              <div style="display: flex; justify-content: space-between; gap: .5rem;"><span style="color: var(--ink-2);">Clearance</span><strong class="report-meta-val" style="color: var(--red);">{{ rep.aiAnalysis.cableSagClearance }}</strong></div>
-              <div style="display: flex; justify-content: space-between; gap: .5rem;"><span style="color: var(--ink-2);">AI confidence</span><strong class="report-meta-val" style="color: var(--green);">{{ rep.aiAnalysis.confidence }}%</strong></div>
-            </div>
-            <div class="report-stage-row">
-              <span class="badge-pill badge-compact {% if rep.status == 'dispatched' or rep.status == 'investigating' or rep.status == 'resolved' %}badge-amber{% else %}badge-neutral{% endif %}">1. Dispatched</span>
-              <span style="color: var(--ink-2);" aria-hidden="true">→</span>
-              <span class="badge-pill badge-compact {% if rep.status == 'investigating' or rep.status == 'resolved' %}badge-high{% else %}badge-neutral{% endif %}">2. Investigating</span>
-              <span style="color: var(--ink-2);" aria-hidden="true">→</span>
-              <span class="badge-pill badge-compact {% if rep.status == 'resolved' %}badge-resolved{% else %}badge-neutral{% endif %}">3. Resolved</span>
-            </div>
-            <div class="report-card-footer">
-              <span>Submitted {{ rep.reportedAt }} · {{ rep.dispatchDetails.recipients|length }} agencies</span>
-              <div style="display: flex; align-items: center; gap: .35rem; flex-wrap: wrap;">
-                <button type="button" class="clay-btn-ghost my-report-inspect-btn" data-report-id="{{ rep.id }}" style="font-size: .72rem; padding: .34rem .65rem;"><i data-lucide="eye" style="width: 12px; height: 12px;"></i><span>Inspect</span></button>
-                {% if rep.dbId and is_resolver or rep.dbId and rep.status != 'resolved' %}
-                  <button type="button" class="clay-btn-ghost my-report-edit-btn" data-report-id="{{ rep.id }}" style="font-size: .72rem; padding: .34rem .65rem;"><i data-lucide="edit-3" style="width: 12px; height: 12px;"></i><span>Edit</span></button>
-                  <button type="button" class="clay-btn-ghost my-report-delete-btn" data-report-id="{{ rep.id }}" style="font-size: .72rem; padding: .34rem .65rem; color: var(--red);"><i data-lucide="trash-2" style="width: 12px; height: 12px;"></i><span>Withdraw</span></button>
-                {% endif %}
-              </div>
-            </div>
+    <div class="incident-grid">
+      {% for rep in my_reports %}
+      <div class="clay-card report-card" data-report-id="{{ rep.id }}" data-db-id="{{ rep.dbId|default:'' }}"
+        data-status="{{ rep.status }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap;">
+          <span class="ticket-chip">{{ rep.ticketNumber }}</span>
+          <div style="display: flex; gap: .35rem; flex-wrap: wrap;">
+            <span
+              class="badge-pill badge-compact {% if rep.severity == 'critical' %}badge-critical{% elif rep.severity == 'high' %}badge-high{% else %}badge-medium{% endif %}">{{ rep.severity|title }}</span>
+            <span
+              class="badge-pill badge-compact {% if rep.status == 'resolved' %}badge-resolved{% elif rep.status == 'investigating' %}badge-high{% else %}badge-amber{% endif %}">{{ rep.status|title }}</span>
           </div>
-        {% endfor %}
+        </div>
+        <div>
+          <h3 style="font-size: .96rem; font-weight: 800; line-height: 1.35;">{{ rep.title }}</h3>
+          <p class="section-sub" style="margin-top: .3rem; display: flex; align-items: center; gap: .35rem;">
+            <i data-lucide="map-pin" style="width: 13px; height: 13px; flex-shrink: 0;"></i><span>Brgy. {{ rep.barangay }} · {{ rep.address }}</span>
+          </p>
+        </div>
+        <div class="clay-inset-box" style="font-size: .78rem; display: flex; flex-direction: column; gap: .35rem;">
+          <div style="display: flex; justify-content: space-between; gap: .5rem;"><span
+              style="color: var(--ink-2);">Clearance</span><strong class="report-meta-val" style="color: var(--red);">{{ rep.aiAnalysis.cableSagClearance }}</strong></div>
+          <div style="display: flex; justify-content: space-between; gap: .5rem;"><span style="color: var(--ink-2);">AI
+              confidence</span><strong class="report-meta-val" style="color: var(--green);">{{ rep.aiAnalysis.confidence }}%</strong></div>
+        </div>
+        <div class="report-stage-row">
+          <span
+            class="badge-pill badge-compact {% if rep.status == 'dispatched' or rep.status == 'investigating' or rep.status == 'resolved' %}badge-amber{% else %}badge-neutral{% endif %}">1.
+            Dispatched</span>
+          <span style="color: var(--ink-2);" aria-hidden="true">→</span>
+          <span
+            class="badge-pill badge-compact {% if rep.status == 'investigating' or rep.status == 'resolved' %}badge-high{% else %}badge-neutral{% endif %}">2.
+            Investigating</span>
+          <span style="color: var(--ink-2);" aria-hidden="true">→</span>
+          <span
+            class="badge-pill badge-compact {% if rep.status == 'resolved' %}badge-resolved{% else %}badge-neutral{% endif %}">3.
+            Resolved</span>
+        </div>
+        <div class="report-card-footer">
+          <span>Submitted {{ rep.reportedAt }} · {{ rep.dispatchDetails.recipients|length }} agencies</span>
+          <div style="display: flex; align-items: center; gap: .35rem; flex-wrap: wrap;">
+            <button type="button" class="clay-btn-ghost my-report-inspect-btn" data-report-id="{{ rep.id }}"
+              style="font-size: .72rem; padding: .34rem .65rem;"><i data-lucide="eye"
+                style="width: 12px; height: 12px;"></i><span>Inspect</span></button>
+            {% if rep.dbId and is_resolver or rep.dbId and rep.status != 'resolved' %}
+            <button type="button" class="clay-btn-ghost my-report-edit-btn" data-report-id="{{ rep.id }}"
+              style="font-size: .72rem; padding: .34rem .65rem;"><i data-lucide="edit-3"
+                style="width: 12px; height: 12px;"></i><span>Edit</span></button>
+            <button type="button" class="clay-btn-ghost my-report-delete-btn" data-report-id="{{ rep.id }}"
+              style="font-size: .72rem; padding: .34rem .65rem; color: var(--red);"><i data-lucide="trash-2"
+                style="width: 12px; height: 12px;"></i><span>Withdraw</span></button>
+            {% endif %}
+          </div>
+        </div>
       </div>
+      {% endfor %}
+    </div>
     {% else %}
-      <div class="clay-card empty-reports-card">
-        <img src="{% static 'images/mascot-sparrow.svg' %}" alt="Wiry" class="mascot-peek" style="width: 110px; margin: 0 auto .75rem; display: block;" />
-        <h2 style="font-size: 1.15rem; font-weight: 800;">You haven't submitted a wire report yet</h2>
-        <p class="section-sub" style="margin: .4rem auto 1.1rem; max-width: 460px;">Spot any sagging or tangled wires in Brgy. {{ current_user.barangay }}? Snap a photo from the Watch screen to auto-dispatch TIC &amp; VECO.</p>
-        <a href="{% url 'home:home' %}" class="clay-btn-primary" style="display: inline-flex; width: auto; text-decoration: none;"><i data-lucide="camera" style="width: 15px; height: 15px;"></i><span>Go to Watch &amp; Report</span></a>
-      </div>
+    <div class="clay-card empty-reports-card">
+      <img src="{% static 'images/mascot-sparrow.svg' %}" alt="Wiry" class="mascot-peek"
+        style="width: 110px; margin: 0 auto .75rem; display: block;" />
+      <h2 style="font-size: 1.15rem; font-weight: 800;">You haven't submitted a wire report yet</h2>
+      <p class="section-sub" style="margin: .4rem auto 1.1rem; max-width: 460px;">Spot any sagging or tangled wires in
+        Brgy. {{ current_user.barangay }}? Snap a photo from the Watch screen to auto-dispatch TIC &amp; VECO.</p>
+      <a href="{% url 'home:home' %}" class="clay-btn-primary"
+        style="display: inline-flex; width: auto; text-decoration: none;"><i data-lucide="camera"
+          style="width: 15px; height: 15px;"></i><span>Go to Watch &amp; Report</span></a>
+    </div>
     {% endif %}
   </main>
 
-  <div id="my-report-detail-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mr-detail-title">
+  <div id="my-report-detail-modal" class="modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="mr-detail-title">
     <div class="modal-dialog" style="max-width: 680px;">
       <div class="modal-header">
         <div>
@@ -172,7 +320,8 @@
           </div>
           <h3 id="mr-detail-title" style="font-size: 1.05rem; font-weight: 800;"></h3>
         </div>
-        <button type="button" id="mr-detail-close-btn" class="clay-btn-ghost" aria-label="Close details" style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
+        <button type="button" id="mr-detail-close-btn" class="clay-btn-ghost" aria-label="Close details"
+          style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
       </div>
       <div class="modal-body" style="display: flex; flex-direction: column; gap: .9rem;">
         <div style="height: 200px; border-radius: 16px; overflow: hidden; border: 2px solid var(--clay-border);">
@@ -180,34 +329,49 @@
         </div>
         <p id="mr-detail-address" class="section-sub" style="font-size: .82rem; font-weight: 600;"></p>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .65rem;">
-          <div class="clay-inset-box"><span class="section-sub">Clearance</span><p id="mr-detail-clearance" style="font-size: .84rem; font-weight: 800; color: var(--red);"></p></div>
-          <div class="clay-inset-box"><span class="section-sub">AI confidence</span><p id="mr-detail-confidence" style="font-size: .84rem; font-weight: 800; color: var(--green);"></p></div>
+          <div class="clay-inset-box"><span class="section-sub">Clearance</span>
+            <p id="mr-detail-clearance" style="font-size: .84rem; font-weight: 800; color: var(--red);"></p>
+          </div>
+          <div class="clay-inset-box"><span class="section-sub">AI confidence</span>
+            <p id="mr-detail-confidence" style="font-size: .84rem; font-weight: 800; color: var(--green);"></p>
+          </div>
         </div>
         <div class="clay-tile" style="font-size: .78rem;">
           <p><strong>Safety warning:</strong> <span id="mr-detail-warning"></span></p>
           <p style="margin-top: .35rem;"><strong>Recommended action:</strong> <span id="mr-detail-action"></span></p>
         </div>
-        <div id="mr-detail-proof-box" class="clay-tile" style="display: none; flex-direction: column; gap: .55rem; border-color: rgba(47,179,124,.35);">
-          <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--green);">Before vs. After Resolution Proof</span>
+        <div id="mr-detail-proof-box" class="clay-tile"
+          style="display: none; flex-direction: column; gap: .55rem; border-color: rgba(47,179,124,.35);">
+          <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--green);">Before vs.
+            After Resolution Proof</span>
           <div id="mr-detail-proof-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem;">
             <div>
-              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">Before (Reported)</span>
+              <span class="section-sub"
+                style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">Before
+                (Reported)</span>
               <div style="height: 110px; border-radius: 12px; overflow: hidden; border: 1px solid var(--clay-border);">
-                <img id="mr-detail-proof-before" src="" alt="Before remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+                <img id="mr-detail-proof-before" src="" alt="Before remediation"
+                  style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </div>
             <div>
-              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">After (Cleared)</span>
+              <span class="section-sub"
+                style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">After
+                (Cleared)</span>
               <div style="height: 110px; border-radius: 12px; overflow: hidden; border: 1px solid var(--green);">
-                <img id="mr-detail-proof-after" src="" alt="After remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+                <img id="mr-detail-proof-after" src="" alt="After remediation"
+                  style="width: 100%; height: 100%; object-fit: cover;" />
               </div>
             </div>
           </div>
           <p id="mr-detail-proof-summary" class="section-sub" style="font-size: .76rem; margin: 0;"></p>
         </div>
         <div class="clay-tile">
-          <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: .45rem;">Utility dispatch receipts</span>
-          <div id="mr-detail-recipients" style="display: flex; flex-direction: column; gap: .4rem; font-size: .78rem;"></div>
+          <span
+            style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: .45rem;">Utility
+            dispatch receipts</span>
+          <div id="mr-detail-recipients" style="display: flex; flex-direction: column; gap: .4rem; font-size: .78rem;">
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -223,9 +387,10 @@
           <span id="mr-edit-ticket" class="ticket-chip"></span>
           <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: .25rem;">Edit Hazard Report</h3>
         </div>
-        <button type="button" id="mr-edit-close-btn" class="clay-btn-ghost" aria-label="Close edit dialog" style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
+        <button type="button" id="mr-edit-close-btn" class="clay-btn-ghost" aria-label="Close edit dialog"
+          style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
       </div>
-      <form id="mr-edit-form">
+      <form id="mr-edit-form" data-async-form="true">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: .8rem;">
           <div class="form-group">
             <label class="form-label" for="mr-edit-title">Incident title</label>
@@ -261,34 +426,40 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="mr-edit-clearance">Clearance (m)</label>
-              <input type="number" id="mr-edit-clearance" class="clay-input no-icon tabular-val" step="0.1" min="0.5" max="15.0" required />
+              <input type="number" id="mr-edit-clearance" class="clay-input no-icon tabular-val" step="0.1" min="0.5"
+                max="15.0" required />
             </div>
           </div>
           <p id="mr-edit-error" style="display: none; font-size: .78rem; font-weight: 700; color: var(--red);"></p>
         </div>
         <div class="modal-footer">
           <button type="button" id="mr-edit-cancel-btn" class="clay-btn-ghost">Cancel</button>
-          <button type="submit" id="mr-edit-save-btn" class="clay-btn-primary" style="width: auto;"><i data-lucide="save" style="width: 14px; height: 14px;"></i><span>Save changes</span></button>
+          <button type="submit" id="mr-edit-save-btn" class="clay-btn-primary" style="width: auto;"><i
+              data-lucide="save" style="width: 14px; height: 14px;"></i><span>Save changes</span></button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="my-report-delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Withdraw hazard report">
+  <div id="my-report-delete-modal" class="modal-overlay" role="dialog" aria-modal="true"
+    aria-label="Withdraw hazard report">
     <div class="modal-dialog" style="max-width: 440px;">
       <div class="modal-header">
         <div>
           <span id="mr-delete-ticket" class="ticket-chip"></span>
           <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: .25rem;">Withdraw report?</h3>
         </div>
-        <button type="button" id="mr-delete-close-btn" class="clay-btn-ghost" aria-label="Close withdraw dialog" style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
+        <button type="button" id="mr-delete-close-btn" class="clay-btn-ghost" aria-label="Close withdraw dialog"
+          style="padding: .45rem .6rem;"><i data-lucide="x" style="width: 17px; height: 17px;"></i></button>
       </div>
       <div class="modal-body">
-        <p class="section-sub" style="font-size: .85rem;">This will permanently remove <strong id="mr-delete-title"></strong> and its pending utility dispatch receipts.</p>
+        <p class="section-sub" style="font-size: .85rem;">This will permanently remove <strong
+            id="mr-delete-title"></strong> and its pending utility dispatch receipts.</p>
       </div>
       <div class="modal-footer">
         <button type="button" id="mr-delete-cancel-btn" class="clay-btn-ghost">Cancel</button>
-        <button type="button" id="mr-delete-confirm-btn" class="clay-btn-primary" style="width: auto; background: var(--red);">Confirm withdraw</button>
+        <button type="button" id="mr-delete-confirm-btn" class="clay-btn-primary"
+          style="width: auto; background: var(--red);">Confirm withdraw</button>
       </div>
     </div>
   </div>
@@ -409,8 +580,16 @@
         e.preventDefault();
         if (!activeReport || !activeReport.dbId) return;
         const saveBtn = document.getElementById("mr-edit-save-btn");
+        const cancelBtn = document.getElementById("mr-edit-cancel-btn");
         const errEl = document.getElementById("mr-edit-error");
-        if (saveBtn) saveBtn.disabled = true;
+        if (errEl) errEl.style.display = "none";
+        if (saveBtn) {
+          if (window.LantaUI) window.LantaUI.setButtonLoading(saveBtn, true, "Saving changes…");
+          else saveBtn.disabled = true;
+        }
+        if (cancelBtn) cancelBtn.disabled = true;
+
+        let reloading = false;
         try {
           const res = await fetch(`/home/api/report/${activeReport.dbId}/edit/`, {
             method: "POST",
@@ -432,9 +611,22 @@
             }
             return;
           }
+          reloading = true;
+          if (window.LantaUI) window.LantaUI.startPageLoading("Refreshing reports…");
           window.location.reload();
+        } catch (err) {
+          if (errEl) {
+            errEl.textContent = "Network error while saving report changes.";
+            errEl.style.display = "block";
+          }
         } finally {
-          if (saveBtn) saveBtn.disabled = false;
+          if (!reloading) {
+            if (saveBtn) {
+              if (window.LantaUI) window.LantaUI.setButtonLoading(saveBtn, false);
+              else saveBtn.disabled = false;
+            }
+            if (cancelBtn) cancelBtn.disabled = false;
+          }
         }
       });
     }
@@ -455,7 +647,12 @@
     if (confirmDelBtn) {
       confirmDelBtn.addEventListener("click", async () => {
         if (!activeReport || !activeReport.dbId) return;
-        confirmDelBtn.disabled = true;
+        const cancelDelBtn = document.getElementById("mr-delete-cancel-btn");
+        if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDelBtn, true, "Withdrawing…");
+        else confirmDelBtn.disabled = true;
+        if (cancelDelBtn) cancelDelBtn.disabled = true;
+
+        let reloading = false;
         try {
           const res = await fetch(`/home/api/report/${activeReport.dbId}/delete/`, {
             method: "POST",
@@ -471,10 +668,18 @@
             const statusEl = document.getElementById(`my-stat-${deletedStatus}`);
             if (statusEl) statusEl.textContent = String(Math.max(0, Number(statusEl.textContent) - 1));
             closeAll();
-            if (myReports.length === 0) window.location.reload();
+            if (myReports.length === 0) {
+              reloading = true;
+              if (window.LantaUI) window.LantaUI.startPageLoading("Refreshing reports…");
+              window.location.reload();
+            }
           }
         } finally {
-          confirmDelBtn.disabled = false;
+          if (!reloading) {
+            if (window.LantaUI) window.LantaUI.setButtonLoading(confirmDelBtn, false);
+            else confirmDelBtn.disabled = false;
+            if (cancelDelBtn) cancelDelBtn.disabled = false;
+          }
         }
       });
     }
