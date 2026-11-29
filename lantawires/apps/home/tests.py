@@ -677,6 +677,86 @@ class HomeScreenTests(TestCase):
         tickets = [r["ticketNumber"] for r in res.context["reports"]]
         self.assertEqual(tickets, ["LW-CEB-2026-0841"])
 
+    def test_notifications_api_role_feeds_and_settings_toggles(self):
+        from django.contrib.auth.models import User
+        from apps.home.models import HazardCategory, HazardDispatch, HazardReport, UtilityAgency
+        from apps.profile.models import CebuBarangay, Profile
+        from apps.user_settings.models import UserSettings
+
+        brgy_lahug = CebuBarangay.objects.create(
+            name="Lahug", district="North District", zip_code="6000", center_lat=10.3298, center_lng=123.9056
+        )
+        cat = HazardCategory.objects.create(
+            code="SAGGING_CABLE", category_name="Sagging Overhead Cable", min_clearance=4.5, default_severity="critical"
+        )
+        agency = UtilityAgency.objects.create(
+            agency_name="VECO", department="Safety", contact_email="veco@test.ph", hotline_number="230", agency_type="Power"
+        )
+
+        citizen = User.objects.create_user(username="notifcit@cebucity.ph", email="notifcit@cebucity.ph", password="pw")
+        Profile.objects.create(user=citizen, full_name="Notif Citizen", phone="+63 917", barangay=brgy_lahug, role="citizen")
+        cit_settings = UserSettings.objects.create(
+            user=citizen, email_notifications=True, hazard_alerts=True, sound_alerts=True
+        )
+
+        own_rep = HazardReport.objects.create(
+            ticket_number="LW-NOTIF-01",
+            title="My Investigated Wire",
+            reporter=citizen,
+            barangay=brgy_lahug,
+            category=cat,
+            address="Salinas Dr.",
+            severity="medium",
+            status="investigating",
+        )
+        brgy_rep = HazardReport.objects.create(
+            ticket_number="LW-NOTIF-02",
+            title="Critical Lahug Feeder",
+            barangay=brgy_lahug,
+            category=cat,
+            address="Gorordo Ave",
+            severity="critical",
+            status="dispatched",
+        )
+        HazardDispatch.objects.create(report=brgy_rep, agency=agency, delivery_status="Delivered")
+
+        notif_url = reverse("home:notifications_api")
+        self.assertEqual(Client().get(notif_url).status_code, 401)
+
+        cit_client = Client()
+        cit_client.force_login(citizen)
+        res = cit_client.get(notif_url)
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertTrue(data["soundAlerts"])
+        titles = [item["title"] for item in data["items"]]
+        self.assertIn("My Investigated Wire", titles)
+        self.assertIn("Critical Lahug Feeder", titles)
+
+        # Turning off hazard_alerts suppresses barangay hazard alerts while keeping own updates
+        cit_settings.hazard_alerts = False
+        cit_settings.save()
+        res_filtered = cit_client.get(notif_url)
+        filtered_titles = [item["title"] for item in res_filtered.json()["items"]]
+        self.assertIn("My Investigated Wire", filtered_titles)
+        self.assertNotIn("Critical Lahug Feeder", filtered_titles)
+
+        # Resolver receives triage + dispatch feeds and bell renders in header
+        resolver = User.objects.create_user(username="notifres@cebucity.ph", email="notifres@cebucity.ph", password="pw")
+        Profile.objects.create(user=resolver, full_name="Notif Resolver", phone="+63 917", barangay=brgy_lahug, role="resolver")
+        UserSettings.objects.create(user=resolver, hazard_alerts=True, auto_dispatch_updates=True)
+
+        res_client = Client()
+        res_client.force_login(resolver)
+        res_notif = res_client.get(notif_url)
+        self.assertEqual(res_notif.status_code, 200)
+        kinds = {item["kind"] for item in res_notif.json()["items"]}
+        self.assertIn("triage", kinds)
+        self.assertIn("dispatch", kinds)
+
+        home_res = res_client.get(reverse("home:home"))
+        self.assertContains(home_res, "lw-notif-bell-btn")
+
     def test_logout_clears_session_and_redirects_to_login(self):
         response = self.client.get(reverse("home:logout"))
         self.assertEqual(response.status_code, 302)

@@ -24,6 +24,7 @@ from .models import (
     UtilityAgency,
 )
 from apps.profile.models import CebuBarangay
+from apps.user_settings.models import UserSettings
 
 HAZARD_TYPE_TO_CATEGORY = {
     "sagging_cable": "SAGGING_CABLE",
@@ -989,6 +990,118 @@ def export_dispatches_csv(request):
         ])
 
     return response
+
+
+def notifications_api(request):
+    """Return role-aware in-app notifications gated by the user's UserSettings preferences."""
+    user_obj, role = _resolve_session_user(request)
+    if user_obj is None:
+        return JsonResponse({"status": "error", "message": "Authentication required."}, status=401)
+
+    settings_obj = None
+    if request.user.is_authenticated:
+        try:
+            settings_obj = UserSettings.objects.filter(user=request.user).first()
+        except Exception:
+            settings_obj = None
+
+    sess_settings = request.session.get("user_settings", {}) if isinstance(request.session.get("user_settings"), dict) else {}
+
+    def _pref(key, default):
+        if settings_obj is not None:
+            return bool(getattr(settings_obj, key, default))
+        return bool(sess_settings.get(key, default))
+
+    email_notifications = _pref("email_notifications", True)
+    hazard_alerts = _pref("hazard_alerts", True)
+    auto_dispatch_updates = _pref("auto_dispatch_updates", True)
+    sound_alerts = _pref("sound_alerts", False)
+
+    items = []
+    try:
+        if role == "resolver":
+            if hazard_alerts:
+                triage_qs = (
+                    HazardReport.objects.select_related("barangay")
+                    .exclude(status="resolved")
+                    .filter(severity__in=("critical", "high"))
+                    .order_by("-updated_at")[:6]
+                )
+                for r in triage_qs:
+                    items.append({
+                        "id": f"triage-{r.id}-{r.status}",
+                        "title": r.title,
+                        "subtitle": f"{r.ticket_number} · Brgy. {r.barangay.name} ({r.severity.upper()})",
+                        "badge": r.status.title(),
+                        "kind": "triage",
+                        "url": "/home/",
+                        "timestamp": r.updated_at.strftime("%b %d, %I:%M %p"),
+                    })
+            if auto_dispatch_updates:
+                disp_qs = (
+                    HazardDispatch.objects.select_related("report", "agency")
+                    .order_by("-dispatched_at")[:6]
+                )
+                for d in disp_qs:
+                    items.append({
+                        "id": f"dispatch-{d.id}-{d.delivery_status}",
+                        "title": d.agency.agency_name,
+                        "subtitle": f"{d.report.ticket_number} · {d.delivery_status}",
+                        "badge": d.delivery_status,
+                        "kind": "dispatch",
+                        "url": "/home/dispatches/",
+                        "timestamp": d.dispatched_at.strftime("%b %d, %I:%M %p") if d.dispatched_at else "Just now",
+                    })
+        else:
+            if email_notifications:
+                if request.user.is_authenticated:
+                    my_qs = HazardReport.objects.select_related("barangay").filter(reporter=request.user)
+                else:
+                    user_email = (user_obj.get("email") or "").strip().lower()
+                    my_qs = (
+                        HazardReport.objects.select_related("barangay").filter(reporter__email__iexact=user_email)
+                        if user_email
+                        else HazardReport.objects.none()
+                    )
+                for r in my_qs.filter(status__in=("investigating", "resolved")).order_by("-updated_at")[:6]:
+                    items.append({
+                        "id": f"my-{r.id}-{r.status}",
+                        "title": r.title,
+                        "subtitle": f"{r.ticket_number} · Status updated to {r.status.title()}",
+                        "badge": r.status.title(),
+                        "kind": "my_report",
+                        "url": "/home/my-reports/",
+                        "timestamp": r.updated_at.strftime("%b %d, %I:%M %p"),
+                    })
+            if hazard_alerts:
+                user_brgy = (user_obj.get("barangay") or "").strip()
+                if user_brgy:
+                    brgy_qs = (
+                        HazardReport.objects.select_related("barangay")
+                        .filter(barangay__name__iexact=user_brgy, severity__in=("critical", "high"))
+                        .exclude(status="resolved")
+                        .order_by("-created_at")[:6]
+                    )
+                    for r in brgy_qs:
+                        items.append({
+                            "id": f"brgy-{r.id}-{r.status}",
+                            "title": r.title,
+                            "subtitle": f"Brgy. {r.barangay.name} · {r.severity.upper()} wire hazard",
+                            "badge": r.severity.title(),
+                            "kind": "barangay_alert",
+                            "url": "/home/",
+                            "timestamp": r.created_at.strftime("%b %d, %I:%M %p"),
+                        })
+    except Exception as e:
+        print("Notification fetch warning:", e)
+
+    items = items[:10]
+    return JsonResponse({
+        "status": "ok",
+        "items": items,
+        "count": len(items),
+        "soundAlerts": sound_alerts,
+    })
 
 
 @require_POST

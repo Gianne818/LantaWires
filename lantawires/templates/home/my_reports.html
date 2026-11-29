@@ -52,6 +52,7 @@
         <a id="nav-link-settings" href="{% url 'user_settings:settings' %}" class="nav-link"><i data-lucide="settings" style="width: 15px; height: 15px;"></i><span>Settings</span></a>
       </nav>
       <div style="display: flex; align-items: center; gap: .6rem;">
+        {% include "home/_notification_bell.html" %}
         <a href="{% url 'profile:profile' %}" style="display: flex; align-items: center; gap: .6rem; text-decoration: none;">
           <div style="text-align: right;" class="desktop-user-meta">
             <p style="font-size: .8rem; font-weight: 800; color: var(--ink); line-height: 1.2;">{{ current_user.name }}</p>

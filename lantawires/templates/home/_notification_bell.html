@@ -1,0 +1,140 @@
+<div class="lw-notif-wrap" style="position: relative; display: inline-flex; align-items: center;">
+  <button type="button" id="lw-notif-bell-btn" class="clay-btn-ghost" title="Notifications" aria-label="Notifications" aria-expanded="false" aria-controls="lw-notif-drawer" style="position: relative; padding: .48rem .62rem;">
+    <i data-lucide="bell" style="width: 15px; height: 15px;"></i>
+    <span id="lw-notif-badge" style="display: none; position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9999px; background: var(--red); color: #fff; font-size: .62rem; font-weight: 800; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums;">0</span>
+  </button>
+
+  <div id="lw-notif-drawer" role="region" aria-label="Notifications" style="display: none; position: absolute; top: calc(100% + .6rem); right: 0; width: min(350px, 90vw); z-index: 1200; background: var(--clay-card); border: 2px solid var(--clay-border); border-radius: 20px; box-shadow: var(--shadow-clay); padding: .95rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-bottom: .65rem; border-bottom: 2px solid var(--clay-border);">
+      <span style="font-size: .84rem; font-weight: 800; color: var(--ink);">Alerts &amp; Updates</span>
+      <button type="button" id="lw-notif-mark-read-btn" class="clay-btn-ghost" style="font-size: .7rem; padding: .28rem .55rem;">Mark all read</button>
+    </div>
+    <div id="lw-notif-list" style="display: flex; flex-direction: column; gap: .55rem; margin-top: .7rem; max-height: 320px; overflow-y: auto;">
+      <p class="section-sub" style="font-size: .78rem; text-align: center; padding: .75rem 0;">Loading notifications…</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    if (window.__lwNotifInit) return;
+    window.__lwNotifInit = true;
+
+    function esc(v) {
+      return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function playChime() {
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.04, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (e) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      var bellBtn = document.getElementById("lw-notif-bell-btn");
+      var drawer = document.getElementById("lw-notif-drawer");
+      var badge = document.getElementById("lw-notif-badge");
+      var listEl = document.getElementById("lw-notif-list");
+      var markBtn = document.getElementById("lw-notif-mark-read-btn");
+      if (!bellBtn || !drawer || !listEl) return;
+
+      var latestItems = [];
+
+      function getSeenIds() {
+        try {
+          return JSON.parse(localStorage.getItem("lw-notif-seen-ids") || "[]");
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveSeenIds(ids) {
+        try {
+          localStorage.setItem("lw-notif-seen-ids", JSON.stringify(ids.slice(-100)));
+        } catch (e) {}
+      }
+
+      function renderItems() {
+        var seen = new Set(getSeenIds());
+        var unreadCount = 0;
+
+        if (!latestItems.length) {
+          listEl.innerHTML = '<p class="section-sub" style="font-size: .78rem; text-align: center; padding: .85rem .4rem;">All caught up! No active alerts match your Settings preferences.</p>';
+        } else {
+          listEl.innerHTML = latestItems.map(function(item) {
+            var isUnread = !seen.has(item.id);
+            if (isUnread) unreadCount++;
+            return '<a href="' + esc(item.url) + '" class="clay-inset-box" style="display: block; text-decoration: none; padding: .65rem .75rem; border-color: ' + (isUnread ? "var(--peach-border)" : "var(--clay-border)") + ';">'
+              + '<div style="display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .2rem;">'
+              + '<strong style="font-size: .78rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' + esc(item.title) + '</strong>'
+              + '<span class="badge-pill badge-compact ' + (item.badge === "Resolved" ? "badge-resolved" : "badge-amber") + '">' + esc(item.badge) + '</span>'
+              + '</div>'
+              + '<p class="section-sub" style="font-size: .72rem; margin: 0;">' + esc(item.subtitle) + '</p>'
+              + '<span style="font-size: .66rem; color: var(--muted); display: block; margin-top: .22rem;">' + esc(item.timestamp) + '</span>'
+              + '</a>';
+          }).join("");
+        }
+
+        if (badge) {
+          badge.textContent = String(unreadCount);
+          badge.style.display = unreadCount > 0 ? "inline-block" : "none";
+        }
+        return unreadCount;
+      }
+
+      bellBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        var opening = drawer.style.display === "none";
+        drawer.style.display = opening ? "block" : "none";
+        bellBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+      });
+
+      if (markBtn) {
+        markBtn.addEventListener("click", function() {
+          var seen = new Set(getSeenIds());
+          latestItems.forEach(function(item) { seen.add(item.id); });
+          saveSeenIds(Array.from(seen));
+          renderItems();
+        });
+      }
+
+      document.addEventListener("click", function(e) {
+        if (!drawer.contains(e.target) && e.target !== bellBtn && !bellBtn.contains(e.target)) {
+          drawer.style.display = "none";
+          bellBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && drawer.style.display === "block") {
+          drawer.style.display = "none";
+          bellBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      fetch("{% url 'home:notifications_api' %}")
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(data) {
+          if (!data || !Array.isArray(data.items)) return;
+          latestItems = data.items;
+          var unread = renderItems();
+          if (unread > 0 && data.soundAlerts) {
+            playChime();
+          }
+        })
+        .catch(function() {});
+    });
+  })();
+</script>

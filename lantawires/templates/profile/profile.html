@@ -56,7 +56,10 @@
         <a id="nav-link-profile" href="{% url 'profile:profile' %}" class="nav-link active"><i data-lucide="user" style="width: 15px; height: 15px;"></i><span>Profile</span></a>
         <a id="nav-link-settings" href="{% url 'user_settings:settings' %}" class="nav-link"><i data-lucide="settings" style="width: 15px; height: 15px;"></i><span>Settings</span></a>
       </nav>
-      <a id="profile-sign-out-btn" href="{% url 'home:logout' %}" class="clay-btn-ghost"><i data-lucide="log-out" style="width: 15px; height: 15px;"></i><span>Sign out</span></a>
+      <div style="display: flex; align-items: center; gap: .6rem;">
+        {% include "home/_notification_bell.html" %}
+        <a id="profile-sign-out-btn" href="{% url 'home:logout' %}" class="clay-btn-ghost"><i data-lucide="log-out" style="width: 15px; height: 15px;"></i><span>Sign out</span></a>
+      </div>
     </div>
   </header>
 
