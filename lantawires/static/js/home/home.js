@@ -182,6 +182,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const detailEditError = document.getElementById("detail-edit-error");
   const detailEditCancelBtn = document.getElementById("detail-edit-cancel-btn");
   const detailEditSaveBtn = document.getElementById("detail-edit-save-btn");
+  const detailResolutionProofBox = document.getElementById("detail-resolution-proof-box");
+  const detailProofPhotosGrid = document.getElementById("detail-proof-photos-grid");
+  const detailProofBefore = document.getElementById("detail-proof-before");
+  const detailProofAfter = document.getElementById("detail-proof-after");
+  const detailProofSummaryRow = document.getElementById("detail-proof-summary-row");
+  const detailProofSummary = document.getElementById("detail-proof-summary");
+  const detailResolutionUploadPanel = document.getElementById("detail-resolution-upload-panel");
+  const detailResolvedFile = document.getElementById("detail-resolved-file");
+  const detailResolvedPreview = document.getElementById("detail-resolved-preview");
+  const detailResolutionSummaryInput = document.getElementById("detail-resolution-summary-input");
+  let pendingResolvedImageData = null;
 
   // Helper: Get CSRF token
   function getCsrfToken() {
@@ -565,6 +576,29 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    if (detailResolutionProofBox) {
+      const hasAfterImg = Boolean(report.resolvedImageUrl);
+      const hasSummary = Boolean(report.resolutionSummary);
+      if (hasAfterImg || hasSummary) {
+        detailResolutionProofBox.style.display = "flex";
+        if (detailProofPhotosGrid) detailProofPhotosGrid.style.display = hasAfterImg ? "grid" : "none";
+        if (detailProofBefore) detailProofBefore.src = report.imageUrl || "";
+        if (detailProofAfter) detailProofAfter.src = report.resolvedImageUrl || "";
+        if (detailProofSummaryRow) detailProofSummaryRow.style.display = hasSummary ? "block" : "none";
+        if (detailProofSummary) detailProofSummary.textContent = report.resolutionSummary || "";
+      } else {
+        detailResolutionProofBox.style.display = "none";
+      }
+    }
+
+    pendingResolvedImageData = null;
+    if (detailResolvedFile) detailResolvedFile.value = "";
+    if (detailResolvedPreview) {
+      detailResolvedPreview.src = "";
+      detailResolvedPreview.style.display = "none";
+    }
+    if (detailResolutionSummaryInput) detailResolutionSummaryInput.value = report.resolutionSummary || "";
+
     if (detailEditForm) detailEditForm.style.display = "none";
     if (detailEditError) detailEditError.style.display = "none";
     if (deleteConfirmBar) deleteConfirmBar.style.display = "none";
@@ -617,6 +651,9 @@ document.addEventListener("DOMContentLoaded", () => {
       saveStatusBtn.innerHTML = `<i data-lucide="save" style="width: 14px; height: 14px;"></i><span>${hasChange ? "Save status" : "Save status"}</span>`;
       if (window.lucide) window.lucide.createIcons();
     }
+    if (detailResolutionUploadPanel) {
+      detailResolutionUploadPanel.style.display = selectedStatus === "resolved" ? "flex" : "none";
+    }
   }
 
   function syncBodyModalLock() {
@@ -627,6 +664,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function closeDetailModal() {
     pendingSelectedStatus = null;
+    pendingResolvedImageData = null;
     if (detailEditForm) detailEditForm.style.display = "none";
     if (deleteConfirmBar) deleteConfirmBar.style.display = "none";
     if (detailModal) detailModal.classList.remove("open");
@@ -763,6 +801,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  if (detailResolvedFile) {
+    detailResolvedFile.addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingResolvedImageData = reader.result;
+        if (detailResolvedPreview) {
+          detailResolvedPreview.src = pendingResolvedImageData;
+          detailResolvedPreview.style.display = "block";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   // 3-Stage Resolver Status Controls (select first, then Save status persists to DB)
   const statusStageButtons = document.querySelectorAll(".status-stage-btn");
   async function updateReportStatus(nextStatus) {
@@ -772,20 +826,29 @@ document.addEventListener("DOMContentLoaded", () => {
       saveStatusBtn.innerHTML = `<span>Saving...</span>`;
     }
     try {
+      const payload = {
+        reportId: currentSelectedReport.id,
+        newStatus: nextStatus,
+      };
+      if (nextStatus === "resolved") {
+        if (pendingResolvedImageData) payload.resolvedImageUrl = pendingResolvedImageData;
+        const summaryVal = detailResolutionSummaryInput ? detailResolutionSummaryInput.value.trim() : "";
+        if (summaryVal) payload.resolutionSummary = summaryVal;
+      }
       const res = await fetch("/home/api/status/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": getCsrfToken(),
         },
-        body: JSON.stringify({
-          reportId: currentSelectedReport.id,
-          newStatus: nextStatus,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
+        const resData = await res.json().catch(() => ({}));
         currentSelectedReport.status = nextStatus;
-        reports = reports.map(r => r.id === currentSelectedReport.id ? { ...r, status: nextStatus } : r);
+        if (resData.resolvedImageUrl) currentSelectedReport.resolvedImageUrl = resData.resolvedImageUrl;
+        if (resData.resolutionSummary) currentSelectedReport.resolutionSummary = resData.resolutionSummary;
+        reports = reports.map(r => r.id === currentSelectedReport.id ? { ...currentSelectedReport } : r);
         openDetailModal(currentSelectedReport);
         renderMapPins();
         renderIncidentCards(false);

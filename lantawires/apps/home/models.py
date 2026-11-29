@@ -103,6 +103,8 @@ class HazardReport(models.Model):
     hazard_type = models.CharField(max_length=50, default="sagging_cable")
     address = models.CharField(max_length=255)
     image_url = models.CharField(max_length=500, blank=True, null=True)
+    resolved_image_url = models.CharField(max_length=500, blank=True, null=True)
+    resolution_summary = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

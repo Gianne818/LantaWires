@@ -472,6 +472,27 @@
           <div class="clay-inset-box"><span class="section-sub">AI confidence</span><p id="detail-confidence" style="font-size: .82rem; font-weight: 800; color: var(--green);"></p></div>
         </div>
         <div class="clay-tile" style="font-size: .78rem;"><p><strong>Note:</strong> <span id="detail-warning"></span></p><p style="margin-top: .3rem;"><strong>Action:</strong> <span id="detail-action"></span></p></div>
+        <div id="detail-resolution-proof-box" class="clay-tile" style="display: none; flex-direction: column; gap: .6rem; border-color: rgba(47,179,124,.35);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--green);">Before vs. After Resolution Proof</span>
+            <span class="badge-pill badge-compact badge-resolved">Cleared</span>
+          </div>
+          <div id="detail-proof-photos-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: .65rem;">
+            <div>
+              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">Before (Reported)</span>
+              <div style="height: 115px; border-radius: 12px; overflow: hidden; border: 1px solid var(--clay-border);">
+                <img id="detail-proof-before" src="" alt="Before remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+              </div>
+            </div>
+            <div>
+              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">After (Cleared)</span>
+              <div style="height: 115px; border-radius: 12px; overflow: hidden; border: 1px solid var(--green);">
+                <img id="detail-proof-after" src="" alt="After remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+              </div>
+            </div>
+          </div>
+          <p id="detail-proof-summary-row" class="section-sub" style="font-size: .76rem; margin: 0;"><strong>Crew summary:</strong> <span id="detail-proof-summary"></span></p>
+        </div>
         <div class="clay-tile">
           <div style="display: flex; justify-content: space-between; margin-bottom: .5rem;">
             <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--muted);">Dispatch receipts</span>
@@ -526,6 +547,25 @@
             <button type="submit" id="detail-edit-save-btn" class="clay-btn-primary" style="width: auto;"><i data-lucide="save" style="width: 14px; height: 14px;"></i><span>Save changes</span></button>
           </div>
         </form>
+        {% if can_toggle %}
+        <div id="detail-resolution-upload-panel" class="clay-tile" style="display: none; flex-direction: column; gap: .65rem; border-color: rgba(47,179,124,.35);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: .74rem; font-weight: 800; text-transform: uppercase; color: var(--green);">Attach Resolution Proof (Optional)</span>
+            <span class="section-sub" style="font-size: .7rem;">Visible on Before/After view</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .65rem; align-items: center;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="detail-resolved-file">Cleared wire photo</label>
+              <input type="file" id="detail-resolved-file" accept="image/*" class="clay-input no-icon" style="padding: .45rem .6rem; font-size: .76rem;" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="detail-resolution-summary-input">Clearing note</label>
+              <input type="text" id="detail-resolution-summary-input" class="clay-input no-icon" placeholder="e.g. Dead telecom loops pruned & elevated to 5.2m" />
+            </div>
+          </div>
+          <img id="detail-resolved-preview" src="" alt="Resolution proof preview" style="display: none; height: 110px; width: 200px; object-fit: cover; border-radius: 12px; border: 1px solid var(--green);" />
+        </div>
+        {% endif %}
       </div>
       <div class="modal-footer" style="flex-wrap: wrap; gap: .5rem;">
         {% if can_toggle %}
@@ -559,5 +599,5 @@
 <script id="reports-data" type="application/json">{{ reports_json|safe }}</script>
 <script id="presets-data" type="application/json">{{ presets_json|safe }}</script>
 <script id="categories-data" type="application/json">{{ hazard_categories_json|safe }}</script>
-<script src="{% static 'js/home/home.js' %}?v=19"></script>
+<script src="{% static 'js/home/home.js' %}?v=20"></script>
 {% endblock %}

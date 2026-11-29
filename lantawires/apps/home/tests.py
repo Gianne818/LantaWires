@@ -757,6 +757,70 @@ class HomeScreenTests(TestCase):
         home_res = res_client.get(reverse("home:home"))
         self.assertContains(home_res, "lw-notif-bell-btn")
 
+    def test_resolve_report_with_before_after_proof_photo_persists_and_serializes(self):
+        from django.contrib.auth.models import User
+        from apps.home.models import HazardCategory, HazardReport
+        from apps.profile.models import CebuBarangay, Profile
+
+        brgy = CebuBarangay.objects.create(
+            name="Tisa", district="South District", zip_code="6000", center_lat=10.2982, center_lng=123.8741
+        )
+        cat = HazardCategory.objects.create(
+            code="SAGGING_CABLE", category_name="Sagging Overhead Cable", min_clearance=4.5, default_severity="critical"
+        )
+        citizen = User.objects.create_user(username="proofcit@cebucity.ph", email="proofcit@cebucity.ph", password="pw")
+        Profile.objects.create(user=citizen, full_name="Proof Citizen", phone="+63 917", barangay=brgy, role="citizen")
+
+        resolver = User.objects.create_user(username="proofres@cebucity.ph", email="proofres@cebucity.ph", password="pw")
+        Profile.objects.create(user=resolver, full_name="Proof Resolver", phone="+63 917", barangay=brgy, role="resolver")
+
+        report = HazardReport.objects.create(
+            ticket_number="LW-PROOF-0001",
+            title="Before/After Wire",
+            reporter=citizen,
+            barangay=brgy,
+            category=cat,
+            address="Katipunan St.",
+            status="investigating",
+        )
+
+        tiny_png_b64 = base64.b64encode(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00\x00\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
+        ).decode("ascii")
+
+        res_client = Client()
+        res_client.force_login(resolver)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with override_settings(MEDIA_ROOT=tmp_dir, MEDIA_URL="/media/"):
+                res = res_client.post(
+                    reverse("home:update_status"),
+                    data=json.dumps({
+                        "reportId": f"rep-db-{report.id}",
+                        "newStatus": "resolved",
+                        "resolvedImageUrl": f"data:image/png;base64,{tiny_png_b64}",
+                        "resolutionSummary": "Sagging bundle elevated to 5.4m",
+                    }),
+                    content_type="application/json",
+                )
+            self.assertEqual(res.status_code, 200)
+            body = res.json()
+            self.assertTrue(body["resolvedImageUrl"].startswith("/media/hazards/"))
+            self.assertEqual(body["resolutionSummary"], "Sagging bundle elevated to 5.4m")
+
+            report.refresh_from_db()
+            self.assertEqual(report.status, "resolved")
+            self.assertEqual(report.resolved_image_url, body["resolvedImageUrl"])
+            self.assertEqual(report.resolution_summary, "Sagging bundle elevated to 5.4m")
+
+            filename = report.resolved_image_url.replace("/media/hazards/", "", 1)
+            self.assertTrue((Path(tmp_dir) / "hazards" / filename).is_file())
+
+        cit_client = Client()
+        cit_client.force_login(citizen)
+        my_res = cit_client.get(reverse("home:my_reports"))
+        self.assertEqual(my_res.status_code, 200)
+        self.assertContains(my_res, "Sagging bundle elevated to 5.4m")
+
     def test_logout_clears_session_and_redirects_to_login(self):
         response = self.client.get(reverse("home:logout"))
         self.assertEqual(response.status_code, 302)

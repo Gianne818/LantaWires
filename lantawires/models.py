@@ -314,6 +314,17 @@ class HazardReport(models.Model):
         null=True,
         help_text="Hosted photographic inspection evidence URL: Varchar(500)",
     )
+    resolved_image_url = models.CharField(
+        max_length=500,
+        blank=True,
+        null=True,
+        help_text="After-remediation proof photo URL: Varchar(500)",
+    )
+    resolution_summary = models.TextField(
+        blank=True,
+        null=True,
+        help_text="Resolver clearing summary note: Text",
+    )
     created_at = models.DateTimeField(
         auto_now_add=True,
         help_text="Submission timestamp: Timestamptz M",

@@ -187,6 +187,24 @@
           <p><strong>Safety warning:</strong> <span id="mr-detail-warning"></span></p>
           <p style="margin-top: .35rem;"><strong>Recommended action:</strong> <span id="mr-detail-action"></span></p>
         </div>
+        <div id="mr-detail-proof-box" class="clay-tile" style="display: none; flex-direction: column; gap: .55rem; border-color: rgba(47,179,124,.35);">
+          <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--green);">Before vs. After Resolution Proof</span>
+          <div id="mr-detail-proof-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem;">
+            <div>
+              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">Before (Reported)</span>
+              <div style="height: 110px; border-radius: 12px; overflow: hidden; border: 1px solid var(--clay-border);">
+                <img id="mr-detail-proof-before" src="" alt="Before remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+              </div>
+            </div>
+            <div>
+              <span class="section-sub" style="font-size: .68rem; font-weight: 700; display: block; margin-bottom: .25rem;">After (Cleared)</span>
+              <div style="height: 110px; border-radius: 12px; overflow: hidden; border: 1px solid var(--green);">
+                <img id="mr-detail-proof-after" src="" alt="After remediation" style="width: 100%; height: 100%; object-fit: cover;" />
+              </div>
+            </div>
+          </div>
+          <p id="mr-detail-proof-summary" class="section-sub" style="font-size: .76rem; margin: 0;"></p>
+        </div>
         <div class="clay-tile">
           <span style="font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: .45rem;">Utility dispatch receipts</span>
           <div id="mr-detail-recipients" style="display: flex; flex-direction: column; gap: .4rem; font-size: .78rem;"></div>
@@ -322,6 +340,25 @@
         document.getElementById("mr-detail-confidence").textContent = `${rep.aiAnalysis?.confidence || 95}%`;
         document.getElementById("mr-detail-warning").textContent = rep.aiAnalysis?.safetyWarning || "";
         document.getElementById("mr-detail-action").textContent = rep.aiAnalysis?.recommendedAction || "";
+
+        const proofBox = document.getElementById("mr-detail-proof-box");
+        const proofGrid = document.getElementById("mr-detail-proof-grid");
+        const proofBefore = document.getElementById("mr-detail-proof-before");
+        const proofAfter = document.getElementById("mr-detail-proof-after");
+        const proofSum = document.getElementById("mr-detail-proof-summary");
+        if (proofBox) {
+          const hasImg = Boolean(rep.resolvedImageUrl);
+          const hasSum = Boolean(rep.resolutionSummary);
+          if (hasImg || hasSum) {
+            proofBox.style.display = "flex";
+            if (proofGrid) proofGrid.style.display = hasImg ? "grid" : "none";
+            if (proofBefore) proofBefore.src = rep.imageUrl || "";
+            if (proofAfter) proofAfter.src = rep.resolvedImageUrl || "";
+            if (proofSum) proofSum.textContent = hasSum ? `Crew summary: ${rep.resolutionSummary}` : "";
+          } else {
+            proofBox.style.display = "none";
+          }
+        }
 
         const sevEl = document.getElementById("mr-detail-severity");
         sevEl.textContent = (rep.severity || "high").toUpperCase();

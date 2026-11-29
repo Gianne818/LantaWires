@@ -86,10 +86,10 @@ _IMAGE_EXT_MAP = {
 }
 
 
-def _persist_hazard_image(raw_image_url, ticket_number):
+def _persist_hazard_image(raw_image_url, ticket_number, fallback=DEFAULT_HAZARD_IMAGE_URL):
     """Persist base64 data URLs under MEDIA_ROOT/hazards/ so image_url fits VARCHAR(500)."""
     if not raw_image_url or not isinstance(raw_image_url, str):
-        return DEFAULT_HAZARD_IMAGE_URL
+        return fallback
 
     raw_image_url = raw_image_url.strip()
     if raw_image_url.startswith("data:image/"):
@@ -99,14 +99,14 @@ def _persist_hazard_image(raw_image_url, ticket_number):
             re.DOTALL,
         )
         if not match:
-            return DEFAULT_HAZARD_IMAGE_URL
+            return fallback
         subtype = match.group(1).lower()
         b64_payload = match.group(2).strip()
         ext = _IMAGE_EXT_MAP.get(subtype, "jpg")
         try:
             image_bytes = base64.b64decode(b64_payload, validate=True)
             if not image_bytes or len(image_bytes) > 10 * 1024 * 1024:
-                return DEFAULT_HAZARD_IMAGE_URL
+                return fallback
             safe_ticket = re.sub(r"[^A-Za-z0-9_-]", "", ticket_number) or "hazard"
             filename = f"{safe_ticket}-{uuid.uuid4().hex[:6]}.{ext}"
             hazards_dir = Path(settings.MEDIA_ROOT) / "hazards"
@@ -115,12 +115,12 @@ def _persist_hazard_image(raw_image_url, ticket_number):
             media_prefix = (settings.MEDIA_URL or "/media/").rstrip("/")
             return f"{media_prefix}/hazards/{filename}"
         except (ValueError, OSError):
-            return DEFAULT_HAZARD_IMAGE_URL
+            return fallback
 
     if raw_image_url.startswith(("http://", "https://", "/media/", "/static/")) and len(raw_image_url) <= 500:
         return raw_image_url
 
-    return DEFAULT_HAZARD_IMAGE_URL
+    return fallback
 
 
 def _report_belongs_to_user(report, request, user_obj):
@@ -192,6 +192,8 @@ def _serialize_db_report(r):
         "status": r.status,
         "reportedAt": r.created_at.strftime("%b %d, %Y"),
         "imageUrl": r.image_url or DEFAULT_HAZARD_IMAGE_URL,
+        "resolvedImageUrl": r.resolved_image_url or "",
+        "resolutionSummary": r.resolution_summary or "",
         "reporterName": reporter_name,
         "reporterId": r.reporter_id,
         "reporterEmail": reporter_email,
@@ -731,6 +733,8 @@ def update_status_api(request):
         data = json.loads(request.body)
         report_id = data.get("reportId")
         new_status = data.get("newStatus")
+        raw_resolved_img = data.get("resolvedImageUrl")
+        resolution_summary = (data.get("resolutionSummary") or "").strip()
 
         valid_statuses = ("dispatched", "investigating", "resolved")
         if new_status not in valid_statuses:
@@ -744,6 +748,9 @@ def update_status_api(request):
             "resolved": "Resolved",
         }
 
+        saved_resolved_img = ""
+        saved_summary = resolution_summary
+
         # Update in database if exists (CRUZ_ERD: home_hazardreport & hazard_dispatches)
         db_updated = False
         try:
@@ -756,8 +763,23 @@ def update_status_api(request):
                     pass
             db_updated = report_qs.exists()
             if db_updated:
-                report_qs.update(status=new_status, updated_at=timezone.now())
                 for rep in report_qs:
+                    rep.status = new_status
+                    update_fields = ["status", "updated_at"]
+                    if new_status == "resolved":
+                        if raw_resolved_img:
+                            persisted_after = _persist_hazard_image(
+                                raw_resolved_img, f"{rep.ticket_number}-resolved", fallback=None
+                            )
+                            if persisted_after:
+                                rep.resolved_image_url = persisted_after
+                                update_fields.append("resolved_image_url")
+                        if resolution_summary:
+                            rep.resolution_summary = resolution_summary
+                            update_fields.append("resolution_summary")
+                    rep.save(update_fields=update_fields)
+                    saved_resolved_img = rep.resolved_image_url or ""
+                    saved_summary = rep.resolution_summary or ""
                     HazardDispatch.objects.filter(report=rep).update(
                         delivery_status=dispatch_status_map[new_status]
                     )
@@ -770,6 +792,14 @@ def update_status_api(request):
             for rep in custom_reports:
                 if rep["id"] == report_id or rep.get("ticketNumber") == report_id:
                     rep["status"] = new_status
+                    if new_status == "resolved":
+                        if raw_resolved_img:
+                            saved_resolved_img = _persist_hazard_image(
+                                raw_resolved_img, str(report_id), fallback=None
+                            ) or ""
+                            rep["resolvedImageUrl"] = saved_resolved_img
+                        if resolution_summary:
+                            rep["resolutionSummary"] = resolution_summary
                     updated = True
                     break
 
@@ -784,7 +814,13 @@ def update_status_api(request):
 
             request.session["custom_reports"] = custom_reports
             request.session.modified = True
-        return JsonResponse({"status": "ok", "reportId": report_id, "newStatus": new_status})
+        return JsonResponse({
+            "status": "ok",
+            "reportId": report_id,
+            "newStatus": new_status,
+            "resolvedImageUrl": saved_resolved_img,
+            "resolutionSummary": saved_summary,
+        })
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=400)
 
