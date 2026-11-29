@@ -654,6 +654,29 @@ class HomeScreenTests(TestCase):
         self.assertContains(res, "new-dispatch-agency-select")
         self.assertContains(res, "Globe Telecom")
 
+    def test_deleted_db_report_does_not_reappear_from_initial_reports(self):
+        from apps.home.models import HazardCategory, HazardReport
+        from apps.profile.models import CebuBarangay
+
+        brgy = CebuBarangay.objects.create(
+            name="Tisa", district="South District", zip_code="6000", center_lat=10.2982, center_lng=123.8741
+        )
+        cat = HazardCategory.objects.create(
+            code="SAGGING_CABLE", category_name="Sagging Overhead Cable", min_clearance=4.5, default_severity="critical"
+        )
+        HazardReport.objects.create(
+            ticket_number="LW-CEB-2026-0841", title="Kept Report", barangay=brgy, category=cat, address="Tisa"
+        )
+        to_delete = HazardReport.objects.create(
+            ticket_number="LW-CEB-2026-0839", title="Deleted Report", barangay=brgy, category=cat, address="Buhisan"
+        )
+        to_delete.delete()
+
+        res = self.client.get(reverse("home:home"))
+        self.assertEqual(res.status_code, 200)
+        tickets = [r["ticketNumber"] for r in res.context["reports"]]
+        self.assertEqual(tickets, ["LW-CEB-2026-0841"])
+
     def test_logout_clears_session_and_redirects_to_login(self):
         response = self.client.get(reverse("home:logout"))
         self.assertEqual(response.status_code, 302)

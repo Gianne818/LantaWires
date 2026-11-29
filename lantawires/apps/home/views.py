@@ -249,10 +249,12 @@ def get_session_reports(request):
     except Exception as e:
         print("Error fetching database reports:", e)
 
-    # Combine db reports first so live DB state takes precedence over stale session entries
+    # Only fall back to INITIAL_REPORTS when the database has zero HazardReport rows
+    # so deleted database records do not reappear from static mock fixtures.
+    source_reports = (db_reports + custom_reports) if db_reports else (custom_reports + INITIAL_REPORTS)
     seen_tickets = set()
     combined = []
-    for r in db_reports + custom_reports + INITIAL_REPORTS:
+    for r in source_reports:
         ticket = r.get("ticketNumber") or r.get("id")
         if ticket not in seen_tickets:
             seen_tickets.add(ticket)
@@ -742,6 +744,7 @@ def update_status_api(request):
         }
 
         # Update in database if exists (CRUZ_ERD: home_hazardreport & hazard_dispatches)
+        db_updated = False
         try:
             report_qs = HazardReport.objects.filter(ticket_number=report_id)
             if not report_qs.exists() and str(report_id).startswith("rep-db-"):
@@ -750,33 +753,36 @@ def update_status_api(request):
                     report_qs = HazardReport.objects.filter(id=db_id)
                 except ValueError:
                     pass
-            report_qs.update(status=new_status)
-            for rep in report_qs:
-                HazardDispatch.objects.filter(report=rep).update(
-                    delivery_status=dispatch_status_map[new_status]
-                )
+            db_updated = report_qs.exists()
+            if db_updated:
+                report_qs.update(status=new_status, updated_at=timezone.now())
+                for rep in report_qs:
+                    HazardDispatch.objects.filter(report=rep).update(
+                        delivery_status=dispatch_status_map[new_status]
+                    )
         except Exception as e:
             print("Database status update warning:", e)
 
-        custom_reports = request.session.get("custom_reports", [])
-        updated = False
-        for rep in custom_reports:
-            if rep["id"] == report_id or rep.get("ticketNumber") == report_id:
-                rep["status"] = new_status
-                updated = True
-                break
-
-        if not updated:
-            for rep in INITIAL_REPORTS:
+        if not db_updated:
+            custom_reports = request.session.get("custom_reports", [])
+            updated = False
+            for rep in custom_reports:
                 if rep["id"] == report_id or rep.get("ticketNumber") == report_id:
-                    rep_copy = dict(rep)
-                    rep_copy["status"] = new_status
-                    custom_reports.insert(0, rep_copy)
+                    rep["status"] = new_status
                     updated = True
                     break
 
-        request.session["custom_reports"] = custom_reports
-        request.session.modified = True
+            if not updated:
+                for rep in INITIAL_REPORTS:
+                    if rep["id"] == report_id or rep.get("ticketNumber") == report_id:
+                        rep_copy = dict(rep)
+                        rep_copy["status"] = new_status
+                        custom_reports.insert(0, rep_copy)
+                        updated = True
+                        break
+
+            request.session["custom_reports"] = custom_reports
+            request.session.modified = True
         return JsonResponse({"status": "ok", "reportId": report_id, "newStatus": new_status})
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=400)
