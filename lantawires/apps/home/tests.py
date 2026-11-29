@@ -876,3 +876,36 @@ class HomeScreenTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(response, reverse("login:index"))
         self.assertNotIn("current_user", self.client.session)
+
+    def test_supabase_storage_upload_fallback_and_mocked_success(self):
+        import tempfile
+        from unittest.mock import MagicMock, patch
+        from django.test import override_settings
+        from apps.home.views import _persist_hazard_image
+
+        tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+
+        # Falls back to local MEDIA_ROOT when Supabase Storage env vars are unset
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with override_settings(MEDIA_ROOT=tmp_dir, SUPABASE_URL="", SUPABASE_SERVICE_ROLE_KEY=""):
+                local_url = _persist_hazard_image(tiny_png, "LW-2026-LOCAL")
+            self.assertTrue(local_url.startswith("/media/hazards/LW-2026-LOCAL-"))
+
+        # Uses Supabase Storage public URL when upload succeeds
+        mock_resp = MagicMock()
+        mock_resp.status = 200
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with override_settings(
+            SUPABASE_URL="https://demo.supabase.co",
+            SUPABASE_SERVICE_ROLE_KEY="service-role-secret",
+            SUPABASE_STORAGE_BUCKET="hazard-photos",
+        ), patch("apps.home.views.urllib.request.urlopen", return_value=mock_resp) as mock_open:
+            remote_url = _persist_hazard_image(tiny_png, "LW-2026-REMOTE")
+
+        self.assertTrue(mock_open.called)
+        self.assertTrue(
+            remote_url.startswith("https://demo.supabase.co/storage/v1/object/public/hazard-photos/hazards/LW-2026-REMOTE-")
+        )
+

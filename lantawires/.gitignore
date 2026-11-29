@@ -25,3 +25,4 @@ graphify-out/
 .agents/
 docs/
 media/
+staticfiles/

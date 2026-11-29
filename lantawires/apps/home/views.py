@@ -3,6 +3,8 @@ import csv
 import json
 import re
 import time
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -85,9 +87,44 @@ _IMAGE_EXT_MAP = {
     "gif": "gif",
 }
 
+_IMAGE_MIME_MAP = {
+    "jpg": "image/jpeg",
+    "png": "image/png",
+    "webp": "image/webp",
+    "gif": "image/gif",
+}
+
+
+def _upload_to_supabase_storage(image_bytes, filename, content_type):
+    """Upload binary image payload to Supabase Storage when configured; return public URL or None."""
+    supabase_url = (getattr(settings, "SUPABASE_URL", "") or "").rstrip("/")
+    service_key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "") or ""
+    bucket = (getattr(settings, "SUPABASE_STORAGE_BUCKET", "hazard-photos") or "hazard-photos").strip("/")
+    if not supabase_url or not service_key:
+        return None
+
+    upload_url = f"{supabase_url}/storage/v1/object/{bucket}/hazards/{filename}"
+    headers = {
+        "Authorization": f"Bearer {service_key}",
+        "apikey": service_key,
+        "Content-Type": content_type,
+        "x-upsert": "true",
+    }
+    req = urllib.request.Request(upload_url, data=image_bytes, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            status = getattr(resp, "status", 200)
+            if 200 <= status < 300:
+                public_url = f"{supabase_url}/storage/v1/object/public/{bucket}/hazards/{filename}"
+                if len(public_url) <= 500:
+                    return public_url
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, TimeoutError, ValueError):
+        return None
+    return None
+
 
 def _persist_hazard_image(raw_image_url, ticket_number, fallback=DEFAULT_HAZARD_IMAGE_URL):
-    """Persist base64 data URLs under MEDIA_ROOT/hazards/ so image_url fits VARCHAR(500)."""
+    """Persist base64 data URLs to Supabase Storage (if configured) or local MEDIA_ROOT/hazards/."""
     if not raw_image_url or not isinstance(raw_image_url, str):
         return fallback
 
@@ -109,6 +146,13 @@ def _persist_hazard_image(raw_image_url, ticket_number, fallback=DEFAULT_HAZARD_
                 return fallback
             safe_ticket = re.sub(r"[^A-Za-z0-9_-]", "", ticket_number) or "hazard"
             filename = f"{safe_ticket}-{uuid.uuid4().hex[:6]}.{ext}"
+            uploaded_url = _upload_to_supabase_storage(
+                image_bytes,
+                filename,
+                _IMAGE_MIME_MAP.get(ext, "image/jpeg"),
+            )
+            if uploaded_url:
+                return uploaded_url
             hazards_dir = Path(settings.MEDIA_ROOT) / "hazards"
             hazards_dir.mkdir(parents=True, exist_ok=True)
             (hazards_dir / filename).write_bytes(image_bytes)

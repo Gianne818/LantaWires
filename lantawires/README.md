@@ -85,3 +85,12 @@ Open `http://127.0.0.1:8000/`.
 - **Resolver Account:** `gianne@cebucity.ph` / `cebuwirehazard2026`
 - **Citizen Account:** `morales.cebu@gmail.com` / `cebuwirehazard2026`
 - Or click **Demo Citizen** / **Demo Resolver** on the Login screen.
+
+---
+
+## Deployment (Render / Gunicorn + Supabase Storage)
+
+- `render.yaml` and `lantawires/Procfile` configure production deployment with `gunicorn` and `whitenoise` (`STATIC_ROOT = BASE_DIR / "staticfiles"`).
+- Set `DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, and `DATABASE_URL` in your hosting environment.
+- Optionally set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET` (default `hazard-photos`) to store uploaded before/after hazard photos in Supabase Storage instead of local `media/hazards/`.
+
