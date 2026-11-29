@@ -821,6 +821,56 @@ class HomeScreenTests(TestCase):
         self.assertEqual(my_res.status_code, 200)
         self.assertContains(my_res, "Sagging bundle elevated to 5.4m")
 
+    def test_dispatches_category_and_agency_analytics(self):
+        from apps.home.models import HazardCategory, HazardDispatch, HazardReport, UtilityAgency
+        from apps.profile.models import CebuBarangay
+
+        brgy = CebuBarangay.objects.create(
+            name="Tisa", district="South District", zip_code="6000", center_lat=10.2982, center_lng=123.8741
+        )
+        cat_sag = HazardCategory.objects.create(
+            code="SAGGING_CABLE", category_name="Sagging Overhead Cable", min_clearance=4.5, default_severity="critical"
+        )
+        cat_pole = HazardCategory.objects.create(
+            code="FALLEN_POLE_LINE", category_name="Deflected Pole / Downed Line", min_clearance=5.0, default_severity="high"
+        )
+        rep1 = HazardReport.objects.create(
+            ticket_number="LW-ANL-0001", title="Sagging", barangay=brgy, category=cat_sag, address="Tisa", status="resolved"
+        )
+        rep2 = HazardReport.objects.create(
+            ticket_number="LW-ANL-0002", title="Leaning Pole", barangay=brgy, category=cat_pole, address="Tisa", status="dispatched"
+        )
+        tic = UtilityAgency.objects.create(
+            agency_name="Cebu City TIC", department="Task Force", contact_email="tic@test.ph", hotline_number="411", agency_type="LGU"
+        )
+        veco = UtilityAgency.objects.create(
+            agency_name="VECO", department="Safety", contact_email="veco@test.ph", hotline_number="230", agency_type="Power"
+        )
+        HazardDispatch.objects.create(report=rep1, agency=tic, delivery_status="Resolved", turnaround_seconds=20)
+        HazardDispatch.objects.create(report=rep2, agency=tic, delivery_status="Delivered", turnaround_seconds=40)
+        HazardDispatch.objects.create(report=rep2, agency=veco, delivery_status="Delivered", turnaround_seconds=30)
+
+        session = self.client.session
+        user = dict(session["current_user"])
+        user["role"] = "resolver"
+        session["current_user"] = user
+        session.save()
+
+        res = self.client.get(reverse("home:dispatches"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Hazards by Category")
+        self.assertContains(res, "Agency SLA &amp; Turnaround")
+
+        cat_map = {c["code"]: c for c in res.context["category_breakdown"]}
+        self.assertEqual(cat_map["SAGGING_CABLE"]["resolved"], 1)
+        self.assertEqual(cat_map["FALLEN_POLE_LINE"]["active"], 1)
+
+        ag_map = {a["agency_name"]: a for a in res.context["agency_performance"]}
+        self.assertEqual(ag_map["Cebu City TIC"]["total_dispatches"], 2)
+        self.assertEqual(ag_map["Cebu City TIC"]["resolution_rate"], 50)
+        self.assertEqual(ag_map["Cebu City TIC"]["avg_seconds"], 30)
+        self.assertEqual(ag_map["VECO"]["avg_seconds"], 30)
+
     def test_logout_clears_session_and_redirects_to_login(self):
         response = self.client.get(reverse("home:logout"))
         self.assertEqual(response.status_code, 302)

@@ -9,7 +9,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.db.models import Subquery
+from django.db.models import Avg, Count, Q, Subquery
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -488,6 +488,46 @@ def dispatches_view(request):
         "resolved_incidents": sum(1 for r in reports if r.get("status") == "resolved"),
     }
 
+    category_rows = list(
+        HazardCategory.objects.annotate(
+            total=Count("hazard_reports"),
+            active=Count("hazard_reports", filter=~Q(hazard_reports__status="resolved")),
+            resolved=Count("hazard_reports", filter=Q(hazard_reports__status="resolved")),
+        ).order_by("-total", "category_name")
+    )
+    max_cat_total = max((c.total for c in category_rows), default=1) or 1
+    category_breakdown = [
+        {
+            "name": c.category_name,
+            "code": c.code,
+            "min_clearance": c.min_clearance,
+            "total": c.total,
+            "active": c.active,
+            "resolved": c.resolved,
+            "width_pct": max(12, round((c.total / max_cat_total) * 100)) if c.total else 0,
+        }
+        for c in category_rows
+    ]
+
+    agency_rows = list(
+        UtilityAgency.objects.annotate(
+            total_dispatches=Count("dispatches"),
+            resolved_dispatches=Count("dispatches", filter=Q(dispatches__delivery_status="Resolved")),
+            avg_turnaround=Avg("dispatches__turnaround_seconds"),
+        ).order_by("-total_dispatches", "agency_name")
+    )
+    agency_performance = [
+        {
+            "agency_name": ag.agency_name,
+            "agency_type": ag.agency_type,
+            "total_dispatches": ag.total_dispatches,
+            "resolved_dispatches": ag.resolved_dispatches,
+            "resolution_rate": round((ag.resolved_dispatches / ag.total_dispatches) * 100) if ag.total_dispatches else 0,
+            "avg_seconds": round(ag.avg_turnaround) if ag.avg_turnaround is not None else 0,
+        }
+        for ag in agency_rows
+    ]
+
     return render(
         request,
         "home/dispatches.html",
@@ -503,6 +543,8 @@ def dispatches_view(request):
             "total_barangays_count": total_barangays_count,
             "fallback_reports": reports[:10],
             "barangay_breakdown": barangay_breakdown,
+            "category_breakdown": category_breakdown,
+            "agency_performance": agency_performance,
             "dispatch_stats": dispatch_stats,
         },
     )

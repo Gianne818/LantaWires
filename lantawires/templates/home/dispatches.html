@@ -269,6 +269,62 @@
       </div>
     </div>
 
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.15rem; align-items: start;">
+      <div class="clay-card panel-card">
+        <h2 class="section-title-clean" style="margin-bottom: .9rem;"><i data-lucide="layers" style="width: 17px; height: 17px; color: var(--peach);"></i><span>Hazards by Category</span></h2>
+        {% if category_breakdown %}
+          <div style="display: flex; flex-direction: column; gap: .7rem;">
+            {% for cat in category_breakdown %}
+              <div class="clay-inset-box" style="display: flex; flex-direction: column; gap: .4rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .82rem;">
+                  <strong>{{ cat.name }}</strong>
+                  <div class="brgy-counts">
+                    <span>Min {{ cat.min_clearance }}m</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="badge-pill badge-compact badge-amber">{{ cat.active }} active</span>
+                    <span class="badge-pill badge-compact badge-resolved">{{ cat.resolved }} resolved</span>
+                  </div>
+                </div>
+                <div class="brgy-bar-track" role="img" aria-label="{{ cat.name }}: {{ cat.total }} total">
+                  {% if cat.width_pct > 0 %}
+                    <div style="width: {{ cat.width_pct }}%; height: 100%; display: flex; gap: 2px; border-radius: 9999px; overflow: hidden;">
+                      {% if cat.active > 0 %}
+                        <div style="flex: {{ cat.active }}; background: var(--peach); border-radius: 9999px;"></div>
+                      {% endif %}
+                      {% if cat.resolved > 0 %}
+                        <div style="flex: {{ cat.resolved }}; background: var(--green); border-radius: 9999px;"></div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="section-sub" style="font-size: .78rem;">No hazard categories seeded in database yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="clay-card panel-card">
+        <h2 class="section-title-clean" style="margin-bottom: .9rem;"><i data-lucide="gauge" style="width: 17px; height: 17px; color: var(--green);"></i><span>Agency SLA &amp; Turnaround</span></h2>
+        {% if agency_performance %}
+          <div style="display: flex; flex-direction: column; gap: .7rem;">
+            {% for ag in agency_performance %}
+              <div class="clay-inset-box" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem;">
+                <div style="min-width: 0; flex: 1;">
+                  <strong style="font-size: .84rem;">{{ ag.agency_name }}</strong>
+                  <p class="section-sub tabular-val" style="font-size: .74rem; margin-top: .18rem;">{{ ag.total_dispatches }} dispatches · {{ ag.resolved_dispatches }} resolved ({{ ag.resolution_rate }}%)</p>
+                </div>
+                <span class="badge-pill badge-compact badge-neutral tabular-val" style="color: var(--ink);">{{ ag.avg_seconds }}s avg</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="section-sub" style="font-size: .78rem;">No utility agency dispatch metrics available yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
     <div class="clay-card panel-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: .5rem;">
         <div>
