@@ -4,6 +4,7 @@
 .venv/
 __pycache__/
 *.pyc
+.DS_Store
 
 # Final Project Monitoring & Evidence artifacts
 BASELINE_COMMIT.txt

@@ -7,8 +7,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const emailInput = document.getElementById("login-email-input");
   const passwordInput = document.getElementById("login-password-input");
   const togglePassBtn = document.getElementById("toggle-password-btn");
-  const loginForm = document.getElementById("login-form");
-  const submitBtn = document.getElementById("login-submit-btn");
 
   function fillCredentials(email, password) {
     if (emailInput) emailInput.value = email;

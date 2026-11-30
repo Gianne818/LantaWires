@@ -10,7 +10,7 @@ The project uses a modular 5-app vertical slicing architecture backed by a norma
 
 ```text
 lantawires/
-├── config/                     # Project settings, context processors, root URLs & media serving
+├── config/                     # Project settings, context processors, root URLs & WSGI/ASGI
 ├── apps/
 │   ├── login/                  # Authentication, role-aware session init, & `seed_demo` command
 │   ├── register/               # Citizen & TIC/VECO resolver registration (invite code gated)
@@ -20,7 +20,10 @@ lantawires/
 ├── templates/                  # Claymorphism light/dark UI templates across all 5 apps
 ├── static/                     # Custom CSS, JS controllers, and Wiry mascot SVG assets
 ├── docs/                       # Part A/B/C SQL JOIN & SUBQUERY documentation + video demo guide
-├── requirements.txt            # Django, psycopg2-binary, dj-database-url, python-dotenv
+├── media/                      # Uploaded hazard & resolution proof photos
+├── .env.example                # Environment variable reference
+├── Procfile                    # Production Gunicorn startup
+├── requirements.txt            # Django, psycopg2-binary, dj-database-url, python-dotenv, whitenoise, gunicorn
 └── manage.py                   # Django CLI entrypoint
 ```
 

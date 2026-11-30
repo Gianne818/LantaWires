@@ -878,9 +878,7 @@ class HomeScreenTests(TestCase):
         self.assertNotIn("current_user", self.client.session)
 
     def test_supabase_storage_upload_fallback_and_mocked_success(self):
-        import tempfile
         from unittest.mock import MagicMock, patch
-        from django.test import override_settings
         from apps.home.views import _persist_hazard_image
 
         tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
