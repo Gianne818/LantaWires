@@ -5,6 +5,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+.vs_code
 
 # Final Project Monitoring & Evidence artifacts
 BASELINE_COMMIT.txt
